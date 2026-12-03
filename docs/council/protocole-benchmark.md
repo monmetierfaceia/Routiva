@@ -109,7 +109,11 @@ Premier lancement du pilote interrompu sans résultat analysé : Gemini 2.5 n'es
 
 Les 5 tâches traitées lors du premier lancement ne sont pas utilisées.
 
-## 10. Limites connues
+## 10. Amendement 4 — 3 décembre 2026, 17 h 10 : correction d'un défaut de mesure
+
+Le pilote relancé (13 tâches traitées avant épuisement du quota journalier de tokens de `qwen3.8-27b`) a révélé un **défaut du code**, pas un réglage : le script de vérification n'était pas reconnu quand le modèle écrivait « **VÉRIFICATION :** » en gras (cas habituel de `gpt-oss-120b`). Conséquences : la vérification système manquait pour une partie des réponses, et le bras `seul+verif` relançait le modèle à tort. Les résultats de ce lancement sont **écartés**. Le défaut est corrigé et couvert par un test ; le pilote est relancé à l'identique sur les mêmes 30 tâches. Les réponses indépendantes déjà obtenues sont réutilisées (cache), seules les étapes en aval sont recalculées.
+
+## 11. Limites connues
 
 - Modèles gratuits uniquement : les résultats peuvent différer sur des modèles de pointe.
 - Questions factuelles sans recherche de sources en v0 : la vérification « par sources » n'est pas testée.

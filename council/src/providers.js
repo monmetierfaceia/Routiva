@@ -91,8 +91,9 @@ export class OpenAICompatClient {
       const body = (await res.text()).slice(0, 2000);
       // Quota JOURNALIER épuisé : inutile d'insister, on arrête le lot (reprise possible demain grâce au cache).
       const daily = status === 429 && /exceeded your current quota|per day|PerDay|\(TPD\)|\(RPD\)/i.test(body);
-      if (daily) throw new ProviderError(`${this.provider}/${model} : quota journalier épuisé`, { status, retryable: false, quotaExhausted: true });
-      const retryable = status === 0 || status === 429 || status >= 500;
+      if (daily) throw new ProviderError(`${this.provider}/${model} : quota journalier épuisé (${body.replace(/\s+/g, " ").slice(0, 200)})`, { status, retryable: false, quotaExhausted: true });
+      // gpt-oss sur Groq tente parfois d'appeler son outil Python intégré (400 tool_use_failed) : réessayer.
+      const retryable = status === 0 || status === 429 || status >= 500 || (status === 400 && /tool_use_failed/.test(body));
       if (!retryable || attempt >= this.maxRetries) {
         throw new ProviderError(`${this.provider}/${model} : HTTP ${status} ${body}`, { status, retryable });
       }

@@ -25,7 +25,8 @@ export function extractCode(text) {
 // Bloc « VÉRIFICATION » : script Python que le modèle propose pour vérifier son calcul.
 export function extractVerification(text) {
   if (!text) return null;
-  const m = text.match(/V[ÉE]RIFICATION\s*[:：]?\s*```(?:python|py)?\s*\n([\s\S]*?)```/i);
+  // Tolère la mise en forme Markdown (« **VÉRIFICATION :** ») entre le mot et le bloc de code.
+  const m = text.match(/V[ÉE]RIFICATION[^`]{0,40}```(?:python|py)?[^\n]*\n([\s\S]*?)```/i);
   return m ? m[1].trim() : null;
 }
 

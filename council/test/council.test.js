@@ -171,3 +171,11 @@ test('IA seule + vérification : relance uniquement si la vérification système
   assert.equal(ko.retried, true);
   assert.equal(client.calls.length, 1);
 });
+
+test('script de vérification reconnu malgré la mise en forme Markdown (bug constaté au pilote)', async () => {
+  const { extractVerification } = await import('../src/answer.js');
+  const t = 'RÉPONSE FINALE : 3\n\n**VÉRIFICATION :**  \n```python\nprint(3)\n```';
+  assert.equal(extractVerification(t), 'print(3)');
+  assert.equal(extractVerification('VÉRIFICATION :\n```python\nprint(1)\n```'), 'print(1)');
+  assert.equal(extractVerification('### Vérification\n\n```py\nprint(2)\n```'), 'print(2)');
+});
