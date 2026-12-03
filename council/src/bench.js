@@ -3,7 +3,7 @@
 // vote et council isole donc l'apport de la critique + de l'arbitrage.
 import { appendFileSync, readFileSync } from 'node:fs';
 import { grade } from './grade.js';
-import { council, crossReview, solve, unanimous, vote } from './modes.js';
+import { council, crossReview, selfCheck, solve, unanimous, vote } from './modes.js';
 import { parseModelRef } from './providers.js';
 
 export function loadTasks(paths) {
@@ -15,12 +15,20 @@ export function loadTasks(paths) {
   );
 }
 
-function usageOf(log, from, to, filter = () => true) {
-  const calls = log.slice(from, to).filter(filter);
+// latencyMs = somme des durées d'appel ; wallMs = durée réelle si les appels d'une même étape
+// (ex. les 3 réponses indépendantes, les 3 critiques) partent en parallèle : somme des maxima par étape.
+function usageOf(log, from, to) {
+  const calls = log.slice(from, to);
   const sum = (k) => calls.reduce((s, c) => s + (c.usage?.[k] || 0), 0);
-  return { calls: calls.length, input: sum('input'), output: sum('output'), latencyMs: calls.reduce((s, c) => s + (c.latencyMs || 0), 0) };
+  const steps = new Map();
+  for (const c of calls) steps.set(c.step, Math.max(steps.get(c.step) || 0, c.latencyMs || 0));
+  const wallMs = [...steps.values()].reduce((s, x) => s + x, 0);
+  return { calls: calls.length, input: sum('input'), output: sum('output'), latencyMs: calls.reduce((s, c) => s + (c.latencyMs || 0), 0), wallMs };
 }
-const add = (...us) => us.reduce((t, u) => ({ calls: t.calls + u.calls, input: t.input + u.input, output: t.output + u.output, latencyMs: t.latencyMs + u.latencyMs }), { calls: 0, input: 0, output: 0, latencyMs: 0 });
+const ZERO = { calls: 0, input: 0, output: 0, latencyMs: 0, wallMs: 0 };
+const add = (...us) => us.reduce((t, u) => ({ calls: t.calls + u.calls, input: t.input + u.input, output: t.output + u.output, latencyMs: t.latencyMs + u.latencyMs, wallMs: t.wallMs + u.wallMs }), ZERO);
+// Étapes parallèles : mêmes compteurs, mais durée réelle = la plus longue.
+const par = (...us) => ({ ...add(...us), wallMs: Math.max(0, ...us.map((u) => u.wallMs)) });
 
 // Une tâche × une répétition → une ligne par bras (arm).
 export async function runOne(reg, task, rep, cfg) {
@@ -38,21 +46,32 @@ export async function runOne(reg, task, rep, cfg) {
     indep.push(await solve(reg, task, m, { cacheKey: key }));
     indepUse.push(usageOf(log, s, log.length));
   }
-  const allIndep = add(...indepUse);
+  const allIndep = par(...indepUse);
   for (let i = 0; i < P.length; i++) rows.push({ arm: `seul:${P[i].id}`, text: indep[i].text, use: indepUse[i] });
 
   // 2. Vote majoritaire sur les mêmes réponses (référence « ensembling »)
   rows.push({ arm: 'vote-modeles', text: vote(task, indep, `${task.id}:${rep}`).text, use: allIndep });
+
+  // 2 bis. Une seule IA + vérification système : si ses propres tests d'exemple ou son script de calcul
+  // échouent, le MÊME modèle reçoit le résultat et corrige une fois. Aucune deuxième IA.
+  if (cfg.singleWithCheck !== false) {
+    const s = log.length;
+    const fixed = await selfCheck(reg, task, P[0], indep[0], { cacheKey: key });
+    rows.push({ arm: `seul+verif:${P[0].id}`, text: fixed.text, use: add(indepUse[0], usageOf(log, s, log.length)), retried: fixed.retried });
+  }
 
   // 3. Auto-cohérence : n tirages du modèle de référence (le 1er tirage est réutilisé)
   if (cfg.selfConsistency) {
     const sc = parseModelRef(cfg.selfConsistency.model);
     const idx = P.findIndex((m) => m.id === sc.id);
     const samples = idx >= 0 ? [indep[idx]] : [];
-    let use = idx >= 0 ? indepUse[idx] : { calls: 0, input: 0, output: 0, latencyMs: 0 };
-    const s = log.length;
-    while (samples.length < cfg.selfConsistency.n) samples.push(await solve(reg, task, sc, { cacheKey: `${key}:sc${samples.length}` }));
-    use = add(use, usageOf(log, s, log.length));
+    const uses = idx >= 0 ? [indepUse[idx]] : [];
+    while (samples.length < cfg.selfConsistency.n) {
+      const s = log.length;
+      samples.push(await solve(reg, task, sc, { cacheKey: `${key}:sc${samples.length}` }));
+      uses.push(usageOf(log, s, log.length));
+    }
+    const use = par(...uses);
     rows.push({ arm: `auto-coherence${cfg.selfConsistency.n}:${sc.id}`, text: vote(task, samples, `sc:${task.id}:${rep}`).text, use });
   }
 
@@ -90,7 +109,7 @@ export async function runOne(reg, task, rep, cfg) {
   const out = [];
   for (const r of rows) {
     const g = await grade(task, r.text);
-    out.push({ task: task.id, type: task.type, rep, arm: r.arm, correct: g.correct, detail: g.detail, ...r.use, ...(r.unanimous != null ? { unanimous: r.unanimous } : {}) });
+    out.push({ task: task.id, type: task.type, rep, arm: r.arm, correct: g.correct, detail: g.detail, ...r.use, ...(r.unanimous != null ? { unanimous: r.unanimous } : {}), ...(r.retried != null ? { retried: r.retried } : {}) });
   }
   return out;
 }

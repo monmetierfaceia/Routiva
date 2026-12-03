@@ -12,6 +12,7 @@ import { loadTasks, runBench } from '../src/bench.js';
 import { council, crossReview, solve } from '../src/modes.js';
 import { MockClient, OpenAICompatClient, PROVIDERS, Registry, parseModelRef } from '../src/providers.js';
 import { renderReport } from '../src/report.js';
+import { decisionRule, renderDecision } from '../src/recommend.js';
 import { makeSimulator } from '../src/simulate.js';
 import { hasNetIsolation } from '../src/sandbox.js';
 
@@ -113,15 +114,17 @@ async function main() {
       outPath,
       onProgress: (p) => console.error(`${p.ok ? '✓' : '✗'} ${p.task} rép.${p.rep}${p.error ? ' : ' + p.error : ''}`),
     });
-    const md = renderReport(rows, cfg, { simulated: dry });
+    const rule = decisionRule(rows, cfg.participants[0]);
+    const md = renderReport(rows, cfg, { simulated: dry }) + '\n\n' + renderDecision(rule);
     writeFileSync(outPath.replace(/\.jsonl$/, '.md'), md);
+    writeFileSync(outPath.replace(/\.jsonl$/, '-regle.json'), JSON.stringify({ simule: dry, reference: cfg.participants[0], date: new Date().toISOString(), regle: rule }, null, 2));
     console.log(md);
     return;
   }
   if (cmd === 'report') {
     const rows = readFileSync(argv[1], 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
     const cfg = JSON.parse(readFileSync(opt('config', join(ROOT, 'bench', 'config.json')), 'utf8'));
-    console.log(renderReport(rows, cfg));
+    console.log(renderReport(rows, cfg) + '\n\n' + renderDecision(decisionRule(rows, cfg.participants[0])));
     return;
   }
   console.log(readFileSync(fileURLToPath(import.meta.url), 'utf8').split('\n').slice(1, 8).map((l) => l.replace(/^\/\/ ?/, '')).join('\n'));

@@ -70,7 +70,23 @@ Différence de précision B − A, appariée, intervalle de confiance à 95 % pa
 - Tous les résultats bruts (`results/*.jsonl`) et le cache des réponses sont conservés : on peut tout recalculer.
 - Coûts et tokens : **constatés** (renvoyés par l'API). Les coûts en dollars au tarif payant sont **estimés**. Sur offre gratuite, le coût facturé est **0 $**.
 
-## 7. Limites connues
+## 7. Amendement 1 — 3 décembre 2026, avant toute exécution réelle
+
+Décision du PDG : Council n'est pas un produit ; le benchmark sert à apprendre à Routiva Audit **quand** une deuxième IA vaut son coût, et à pouvoir recommander de **ne pas** en utiliser. Ajouts, fixés avant toute mesure :
+
+1. **Nouveau bras `seul+verif`** : une seule IA ; si ses propres tests d'exemple ou son script de calcul échouent, le **même** modèle reçoit le résultat et corrige une fois. 1 à 2 appels, aucune deuxième IA. Il répond à la question « une vérification outillée suffit-elle ? ».
+2. **Nouvelles hypothèses** : H5 `seul+verif` > IA seule ; H6 council > `seul+verif`.
+3. **Budget comparable** : les comparaisons se lisent par niveau de coût. Environ 1 appel : `seul`, `seul+verif`. Environ 3 appels : `vote-modeles`, `auto-coherence3`, `cross-review`. Environ 7 appels : `council`, `council-sans-verif`. Une stratégie chère ne « gagne » que si elle bat les stratégies moins chères, pas seulement l'IA seule.
+4. **Temps réel** : en plus des tokens, on mesure la durée réelle en supposant que les appels d'une même étape partent en parallèle (somme des maxima par étape).
+5. **Règle de décision par catégorie** (`src/recommend.js`), produite automatiquement avec chaque rapport (`results/*-regle.json`) :
+   - par défaut, **une seule IA** ;
+   - une stratégie plus chère n'est recommandée que si son gain face à l'IA seule est **constaté** (borne basse de l'IC 95 % > 0) ;
+   - parmi les stratégies gagnantes, on prend la moins chère à moins de 5 points de la meilleure ;
+   - la règle est aussi donnée par plafond de budget (≤ ×1,5, ≤ ×4, ≤ ×12 le coût de l'IA seule) : sans stratégie gagnante sous le plafond, c'est l'IA seule ;
+   - une autre IA seule, nettement moins chère et pas plus de 5 points en dessous, est signalée comme **économie mesurée**.
+6. **Trois étiquettes, jamais mélangées** : *économie théorique* (tarifs × tokens supposés, dossier technique), *économie mesurée* (tokens constatés sur le benchmark à qualité non inférieure), *amélioration de qualité constatée* (vérité terrain, IC 95 % > 0).
+
+## 8. Limites connues
 
 - Modèles gratuits uniquement : les résultats peuvent différer sur des modèles de pointe.
 - Questions factuelles sans recherche de sources en v0 : la vérification « par sources » n'est pas testée.

@@ -1,7 +1,7 @@
 // Les modes de collaboration. Chaque fonction renvoie { text, trace } ; `text` est la réponse finale
 // (notée ensuite automatiquement), `trace` le déroulé consultable par l'utilisateur.
 import { answerKey, extractFinal } from './answer.js';
-import { arbiterMessages, critiqueMessages, reviewMessages, solveMessages } from './prompts.js';
+import { arbiterMessages, critiqueMessages, retryMessages, reviewMessages, solveMessages } from './prompts.js';
 import { evidenceFor } from './verify.js';
 
 // Générateur pseudo-aléatoire reproductible (mulberry32) pour l'anonymisation et les égalités.
@@ -63,6 +63,21 @@ export function unanimous(task, cands) {
   if (task.type === 'code') return cands.every((c) => /tests d'exemple : (\d+)\/\1 réussis/.test(c.evidence || ''));
   const keys = cands.map((c) => answerKey(task, extractFinal(c.text)));
   return keys[0] != null && keys.every((k) => k === keys[0]);
+}
+
+// La vérification système signale-t-elle un problème ? (tests d'exemple échoués, script incohérent ou absent)
+export function evidenceFails(task, c) {
+  if (!c.evidence) return false;
+  if (task.type === 'code') return !/tests d'exemple : (\d+)\/\1 réussis/.test(c.evidence);
+  if (task.type === 'math') return !/cohérent avec/.test(c.evidence);
+  return false;
+}
+
+// MODE 1 bis — UNE IA + VÉRIFICATION : une seule correction par le même modèle si la vérification échoue.
+export async function selfCheck(reg, task, model, first, { cacheKey = '' } = {}) {
+  if (!evidenceFails(task, first)) return { text: first.text, retried: false };
+  const r = await reg.call(model, retryMessages(task, first), { cacheKey, step: 'retry' });
+  return { text: r.text, retried: true };
 }
 
 // MODE 2 — CROSS REVIEW : A produit, B relit, C (arbitre) consolide.

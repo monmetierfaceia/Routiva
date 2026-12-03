@@ -46,7 +46,7 @@ export function summary(rows) {
     const k = rs.filter((r) => r.correct).length;
     const [lo, hi] = wilson(k, rs.length);
     const mean = (f) => rs.reduce((s, r) => s + (r[f] || 0), 0) / rs.length;
-    return { arm, n: rs.length, acc: k / rs.length, lo, hi, calls: mean('calls'), input: mean('input'), output: mean('output'), latencyMs: mean('latencyMs') };
+    return { arm, n: rs.length, acc: k / rs.length, lo, hi, calls: mean('calls'), input: mean('input'), output: mean('output'), latencyMs: mean('latencyMs'), wallMs: mean('wallMs') };
   });
 }
 
@@ -62,9 +62,9 @@ export function renderReport(rows, cfg, { simulated = false } = {}) {
   L.push(`Données : **${simulated ? 'simulées (modèles factices, test de la chaîne uniquement)' : 'constatées (appels réels)'}**. ${tasks.size} tâches, ${cfg.reps} répétition(s), ${errors.length} exécution(s) en erreur exclue(s).`);
   L.push(`Participants : ${cfg.participants.join(', ')} — arbitre : ${cfg.arbiter} — modèle de référence pré-déclaré : ${cfg.participants[0]}.`, '');
   const section = (label, subset) => {
-    L.push(`## ${label}`, '', '| Mode | n | Précision | IC 95 % | Appels/requête | Tokens entrée | Tokens sortie |', '|---|---|---|---|---|---|---|');
+    L.push(`## ${label}`, '', '| Mode | n | Précision | IC 95 % | Appels/requête | Tokens entrée | Tokens sortie | Durée réelle (s) |', '|---|---|---|---|---|---|---|---|');
     for (const s of summary(subset).sort((a, b) => b.acc - a.acc)) {
-      L.push(`| ${s.arm} | ${s.n} | ${pct(s.acc)} | ${pct(s.lo)} – ${pct(s.hi)} | ${s.calls.toFixed(1)} | ${Math.round(s.input)} | ${Math.round(s.output)} |`);
+      L.push(`| ${s.arm} | ${s.n} | ${pct(s.acc)} | ${pct(s.lo)} – ${pct(s.hi)} | ${s.calls.toFixed(1)} | ${Math.round(s.input)} | ${Math.round(s.output)} | ${(s.wallMs / 1000).toFixed(1)} |`);
     }
     L.push('');
   };
@@ -78,6 +78,8 @@ export function renderReport(rows, cfg, { simulated = false } = {}) {
     ['H2 council > vote des mêmes réponses', 'vote-modeles', 'council'],
     ['H3 cross-review > auteur seul', ref, 'cross-review'],
     ['H4 adaptatif ≥ vote (coût moindre que council)', 'vote-modeles', 'council-adaptatif'],
+    ['H5 IA seule + vérification > IA seule', ref, `seul+verif:${cfg.participants[0]}`],
+    ['H6 council > IA seule + vérification', `seul+verif:${cfg.participants[0]}`, 'council'],
   ];
   const sc = [...byArm(ok).keys()].find((a) => a.startsWith('auto-coherence'));
   if (sc) hyps.push(['E1 council > auto-cohérence (calcul comparable)', sc, 'council']);

@@ -104,3 +104,15 @@ export function arbiterMessages(task, positions, critiques, { showCounts = false
     { role: 'user', content: `## Tâche\n${taskStatement(task)}\n\n## Positions\n${pos}\n\n## Critiques\n${crit}` },
   ];
 }
+
+// Correction par le même modèle, à partir du résultat mesuré de la vérification (pas d'autre IA).
+export function retryMessages(task, first) {
+  return [
+    ...solveMessages(task),
+    { role: 'assistant', content: first.text },
+    {
+      role: 'user',
+      content: `[Vérification exécutée par le système] ${first.evidence}\nCorrige ta réponse si nécessaire (si le problème vient du script de vérification et non de la réponse, dis-le). Respecte le format exigé.`,
+    },
+  ];
+}

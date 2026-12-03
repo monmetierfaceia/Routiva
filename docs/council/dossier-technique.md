@@ -1,5 +1,7 @@
 # Routiva Council — dossier technique (pôle Tech / IA / Qualité)
 
+> **Mise à jour du 3 décembre 2026, après décision du PDG** : Council n'est pas développé comme produit. Ce prototype devient l'expérience qui apprend à Routiva Audit **quand une deuxième IA vaut son coût, et quand il ne faut pas en utiliser**. Il produit une règle de décision par catégorie de tâche (§ 7) et compare aussi « une IA + vérification outillée », sans deuxième IA.
+
 3 décembre 2026. Couvre les livrables 3 (architecture), 4 (arbitrage), 6 (coûts), 7 (UX) et 10 (prototype). Le protocole de mesure (livrable 5) est dans [protocole-benchmark.md](protocole-benchmark.md).
 
 **Position de départ, honnête :** aucune mesure n'a encore été faite sur de vrais modèles. La littérature récente est défavorable au « débat » pur (voir § 2). Le prototype est construit pour **tester** l'idée, pas pour la défendre.
@@ -107,6 +109,24 @@ Dossier `council/` du dépôt, séparé de l'outil Audit, zéro dépendance. Com
 
 État au 3 décembre 2026 :
 
-- 12 tests automatisés passent : extraction des réponses, validité des 90 tâches (chaque solution de référence réussit ses tests ; chaque réponse de maths est recalculée par un second programme), isolation du bac à sable (délai, pas de réseau), anonymisation et non-comptage côté arbitre, nombre d'appels par mode, statistiques, client HTTP (reprise sur 429, cache, clé jamais écrite).
+- 14 tests automatisés passent : règle de décision (IA seule par défaut, escalade seulement sur gain constaté et dans le budget), relance « IA + vérification » seulement si la vérification échoue, extraction des réponses, validité des 90 tâches (chaque solution de référence réussit ses tests ; chaque réponse de maths est recalculée par un second programme), isolation du bac à sable (délai, pas de réseau), anonymisation et non-comptage côté arbitre, nombre d'appels par mode, statistiques, client HTTP (reprise sur 429, cache, clé jamais écrite).
 - Une simulation complète (`npm run bench:dry`) fait tourner tous les modes sur des modèles **factices** : elle vérifie la chaîne, elle ne mesure rien.
 - **Aucun appel à un vrai modèle n'a été fait** : aucune clé n'est configurée, et l'environnement cloud actuel bloque `api.groq.com` et `openrouter.ai` (Gemini est joignable).
+
+## 7. Règle de décision pour Routiva Audit
+
+Chaque exécution du benchmark produit, par catégorie de tâche (calcul, code, faits), une recommandation lisible par Audit (`results/*-regle.json`) :
+
+- **Une seule IA** par défaut. C'est une issue à part entière, pas un échec.
+- **Une IA + vérification** (tests ou calcul exécutés, une correction) si cela améliore la qualité de façon constatée. Pas de deuxième IA.
+- **Une deuxième IA** (relecture croisée, vote, council) seulement si son gain est constaté **et** qu'elle bat les stratégies moins chères, dans le budget fixé.
+
+Exemple de sortie (valeurs simulées, ne mesurent rien) :
+
+| Catégorie | Recommandation | Budget ≤ ×1,5 | ≤ ×4 | ≤ ×12 |
+|---|---|---|---|---|
+| code | une IA seule | une IA seule | une IA seule | une IA seule |
+
+Comment Audit s'en servira (à confirmer après le pilote) : Audit classe déjà les sessions par type de travail. Pour chaque type couvert par le benchmark, il pourra afficher « pour ce type de tâche, une vérification par tests améliore la réussite de X points pour un coût ×Y (constaté sur N tâches) » ou « une deuxième IA n'apporte rien de mesurable ici ». Une recommandation ne sera affichée que pour une catégorie où le benchmark a assez de tâches.
+
+Vers un moteur de recommandation propriétaire : chaque benchmark ajoute des lignes (tâche, catégorie, stratégie, réussite, tokens, durée). C'est un actif qui s'accumule et que les concurrents n'ont pas sous cette forme. Mais la règle actuelle ne connaît que 3 catégories et des modèles gratuits ; l'étendre aux sessions réelles des utilisateurs demandera de mesurer la qualité sans vérité terrain (signaux d'échec observables : tests échoués, relances, corrections). C'est le point le plus difficile, et il n'est pas résolu.

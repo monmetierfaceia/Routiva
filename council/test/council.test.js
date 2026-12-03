@@ -84,7 +84,7 @@ test('runOne produit tous les bras attendus, notés automatiquement', async () =
   const cfg = { participants: ['mock:a', 'mock:b', 'mock:c'], arbiter: 'mock:z', selfConsistency: { model: 'mock:a', n: 3 }, ablationNoEvidence: true };
   const rows = await runOne(reg, math, 0, cfg);
   const arms = rows.map((r) => r.arm);
-  for (const a of ['seul:mock:a', 'vote-modeles', 'auto-coherence3:mock:a', 'cross-review', 'council', 'council-adaptatif', 'council-sans-verif']) assert.ok(arms.includes(a), a);
+  for (const a of ['seul:mock:a', 'seul+verif:mock:a', 'vote-modeles', 'auto-coherence3:mock:a', 'cross-review', 'council', 'council-adaptatif', 'council-sans-verif']) assert.ok(arms.includes(a), a);
   assert.ok(rows.every((r) => r.correct));
   const adapt = rows.find((r) => r.arm === 'council-adaptatif');
   assert.equal(adapt.calls, 3, 'unanimité → pas de débat, coût = 3 appels');
@@ -138,4 +138,36 @@ test('réponses de maths recoupées par un calcul Python indépendant', async ()
   const { spawnSync } = await import('node:child_process');
   const r = spawnSync('python3', ['-I', 'bench/check-math.py'], { encoding: 'utf8' });
   assert.equal(r.status, 0, r.stdout + r.stderr);
+});
+
+test('règle de décision : une IA seule par défaut, escalade seulement sur gain constaté et dans le budget', async () => {
+  const { decisionRule } = await import('../src/recommend.js');
+  const rows = [];
+  for (let i = 0; i < 40; i++) {
+    const task = `t${i}`;
+    const row = (arm, correct, tokens) => ({ task, type: 'code', rep: 0, arm, correct, input: tokens, output: 0, wallMs: 1000 });
+    rows.push(row('seul:R', i % 2 === 0, 100));
+    rows.push(row('vote-modeles', i % 2 === 0, 300)); // même qualité, plus cher
+    rows.push(row('council', i % 10 !== 0, 1000)); // nettement meilleur, ×10
+  }
+  const r = decisionRule(rows, 'R').code;
+  assert.equal(r.recommandation, 'council');
+  assert.equal(r.parBudget['≤×4'], 'seul:R', 'hors budget → une IA seule');
+  assert.equal(r.parBudget['≤×12'], 'council');
+  const flat = rows.filter((x) => x.arm !== 'council');
+  assert.equal(decisionRule(flat, 'R').code.recommandation, 'seul:R');
+  assert.match(decisionRule(flat, 'R').code.statut, /une seule IA suffit/);
+});
+
+test('IA seule + vérification : relance uniquement si la vérification système échoue', async () => {
+  const { selfCheck } = await import('../src/modes.js');
+  const client = new MockClient(() => `RÉPONSE FINALE : ${math.answer}`);
+  const reg = new Registry({ mock: client });
+  const m = parseModelRef('mock:a');
+  const ok = await selfCheck(reg, math, m, { text: 'x', evidence: 'le script affiche « 3 » — cohérent avec la réponse annoncée.' });
+  assert.equal(ok.retried, false);
+  assert.equal(client.calls.length, 0);
+  const ko = await selfCheck(reg, math, m, { text: 'x', evidence: 'le script affiche « 3 » — DIFFÉRENT de la réponse annoncée.' });
+  assert.equal(ko.retried, true);
+  assert.equal(client.calls.length, 1);
 });

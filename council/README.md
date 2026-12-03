@@ -8,7 +8,7 @@ Non publié, non destiné aux utilisateurs. Documentation : [dossier technique](
 
 ```bash
 cd council
-npm test                                   # 12 tests hors ligne
+npm test                                   # 14 tests hors ligne
 npm run bench:dry                          # chaîne complète sur modèles FACTICES (ne mesure rien)
 node bin/routiva-council.js check          # clés présentes ? fournisseurs joignables ? isolation réseau ?
 node bin/routiva-council.js models groq    # identifiants exacts des modèles disponibles
@@ -35,4 +35,4 @@ Les résultats bruts vont dans `results/` (non versionné) ; les réponses des m
 
 ## Quota et durée du pilote (estimé)
 
-Par tâche et par répétition : 15 appels environ (3 réponses, 2 tirages d'auto-cohérence, 2 pour la relecture croisée, 4 pour le council, 4 pour l'ablation). Le modèle de référence sur Groq reçoit 5 de ces appels. Avec ~1 500 tokens par appel et 200 000 tokens/jour, cela fait environ 25 tâches par jour : **pilote de 30 tâches en 1 à 2 jours**, benchmark complet (90 tâches × 3) en 10 à 12 jours, sauf à répartir sur d'autres modèles gratuits.
+Par tâche et par répétition : 15 à 16 appels (3 réponses, 0 ou 1 correction après vérification, 2 tirages d'auto-cohérence, 2 pour la relecture croisée, 4 pour le council, 4 pour l'ablation). Le modèle de référence sur Groq reçoit 5 à 6 de ces appels. Avec ~1 500 tokens par appel et 200 000 tokens/jour, cela fait environ 25 tâches par jour : **pilote de 30 tâches en 1 à 2 jours**, benchmark complet (90 tâches × 3) en 10 à 12 jours, sauf à répartir sur d'autres modèles gratuits.
