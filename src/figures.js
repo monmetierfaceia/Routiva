@@ -20,6 +20,10 @@ export const NATURES = {
     label: 'simulé',
     meaning: "Recalcul des mêmes tokens avec un autre modèle. Borne haute : ne garantit ni une qualité équivalente, ni le même nombre de tokens.",
   },
+  non_prouve: {
+    label: 'hypothèse non prouvée',
+    meaning: "Estimation fondée sur des signaux indirects (boucles de correction). Rien dans vos journaux ne prouve que la recommandation aurait l'effet décrit : seule la mesure avant/après le dira.",
+  },
   constate: {
     label: 'constaté',
     meaning: "Écart observé entre deux périodes réelles (avant/après un changement). Mesure une variation, pas sa cause.",

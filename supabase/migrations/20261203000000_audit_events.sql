@@ -26,6 +26,9 @@ create table if not exists public.audit_events (
   compare_run boolean not null default false,
   reco_applied boolean not null default false,
   days_since_config_bucket text,
+  second_opinion_recommended boolean not null default false,
+  review_tool_detected boolean not null default false,
+  council_waitlist_shown boolean not null default false,
   report_delivered boolean not null default false,
   meets_min_calls boolean not null default false,
   internal boolean not null default false
@@ -57,7 +60,9 @@ select
   min(received_at) as premier_signal,
   bool_or(config_written) as config_generee,
   bool_or(compare_run) as mesure_avant_apres,
-  bool_or(reco_applied) as reco_appliquee
+  bool_or(reco_applied) as reco_appliquee,
+  bool_or(second_opinion_recommended) as seconde_opinion_recommandee,
+  bool_or(council_waitlist_shown) as liste_council_affichee
 from public.audit_events
 where internal = false
   and report_delivered = true
@@ -72,7 +77,10 @@ select
   (select count(*) from (select install_id from public.qualified_usages group by install_id having count(*) > 1) r) as installations_revenues,
   (select count(*) from public.qualified_usages where config_generee) as configs_generees,
   (select count(*) from public.qualified_usages where mesure_avant_apres) as mesures_avant_apres,
-  (select count(*) from public.audit_events where internal) as signaux_internes_exclus;
+  (select count(*) from public.audit_events where internal) as signaux_internes_exclus,
+  -- Test de demande Council : à rapprocher des clics comptés par la page de liste d'attente.
+  (select count(distinct install_id) from public.qualified_usages where seconde_opinion_recommandee) as installations_seconde_opinion,
+  (select count(distinct install_id) from public.qualified_usages where liste_council_affichee) as installations_lien_council_affiche;
 
 -- Critère d'arrêt (étude de positionnement du 03/12/2026) : sur les 100 premières
 -- installations qualifiées, au moins 20 % appliquent une recommandation et au moins

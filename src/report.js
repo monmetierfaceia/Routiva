@@ -24,7 +24,7 @@ const EXPORT_HINT = {
 };
 
 export function renderReport(res, opts = {}) {
-  const { version = '', billing = {}, diagnostics = [], comparison = null, plans = null, prices = {}, followUp = null, topN = 8 } = opts;
+  const { version = '', billing = {}, diagnostics = [], comparison = null, plans = null, prices = {}, followUp = null, secondOpinion = null, waitlist = null, topN = 8 } = opts;
   const out = [];
   const used = new Set(['observe']);
   const isSub = (src) => (billing[src] || 'inconnu') === 'abonnement';
@@ -76,6 +76,25 @@ export function renderReport(res, opts = {}) {
   });
   if (diagnostics.filter((d) => d.impact).length > 1) out.push('Les gains de plusieurs causes se recoupent en partie : ne pas les additionner.', '');
 
+  if (secondOpinion) {
+    const so = secondOpinion;
+    used.add('non_prouve');
+    out.push('## Seconde opinion : vaut-elle son coût ?', '');
+    if (so.recommended) {
+      out.push(`**Probablement oui, sur vos boucles de correction.** ${tag('non_prouve')}`, '');
+      out.push(`- Constat : ${so.loops} demande(s) où le modèle a modifié le code, exécuté une commande puis re-modifié au moins 3 fois (${so.cycles} cycles au total). Ces reprises représentent ${pct(so.reworkValue, res.total.value)} de la valeur totale. ${tag('observe')}`);
+      out.push(`- Coût estimé d'une revue croisée à chaque boucle : environ ${anySub ? pct(so.reviewCost, res.total.value) + ' de la consommation' : usd(so.reviewCost)}, soit ${Math.round(so.reworkValue / Math.max(so.reviewCost, 1e-9))} fois moins que les reprises observées. ${tag('estime')}`);
+      out.push("- À essayer : quand une correction ne passe pas du premier coup, faire relire le diff par un modèle d'une autre famille (par exemple Codex qui relit Claude, ou l'inverse), puis relancer les tests. Une seule relecture, pas de débat : les études montrent qu'un débat à plusieurs tours ne fait pas mieux qu'un vote, alors qu'une revue suivie d'une vérification par les tests aide sur le code.");
+      out.push("- Ce n'est pas prouvé : rien ne dit qu'une revue aurait évité ces reprises. Relancez Routiva Audit une semaine après l'avoir essayé : il comparera le nombre de boucles par session avant et après.");
+    } else {
+      out.push(`**Probablement pas pour l'instant** : ${so.reason}. ${tag('non_prouve')}`);
+    }
+    out.push(`- Inutile dans tous les cas pour l'exploration et les échanges courts (${pct(so.notWorthShare * res.total.value, res.total.value)} de votre valeur) : une seconde opinion y coûte sans rien apporter de mesurable.`);
+    if (so.alreadyUsing) out.push('- Un outil de revue multi-modèles apparaît déjà dans vos sessions.');
+    if (waitlist && so.recommended) out.push('', `Être prévenu si Routiva mesure aussi l'effet de vos revues multi-modèles : ${waitlist}`);
+    out.push('');
+  }
+
   if (plans && plans.providers.length) {
     used.add('estime');
     out.push('## Forfait ou API ?', '');
@@ -102,6 +121,7 @@ export function renderReport(res, opts = {}) {
       ['Sessions', int(c.before.sessions), int(c.after.sessions)],
       ['Valeur par appel', usd(c.before.perCall), usd(c.after.perCall)],
       ['Valeur par session', usd(c.before.perSession), usd(c.after.perSession)],
+      ['Boucles de correction par session', c.before.loopsPerSession.toFixed(2).replace('.', ','), c.after.loopsPerSession.toFixed(2).replace('.', ',')],
     ]));
     out.push('');
     if (c.perCallChange != null) out.push(`Variation de la valeur par appel : **${signedPct(c.perCallChange)}** ${tag('constate')}`);

@@ -38,11 +38,13 @@ function isHumanPrompt(entry) {
 export async function parseEntries(entries, { file = '' } = {}) {
   const calls = new Map();
   let promptChars = 0;
+  let turn = 0; // numéro de la demande humaine en cours (pour repérer les boucles de correction)
   const project = file ? basename(dirname(file)) : '';
   for await (const e of entries) {
     if (!e || typeof e !== 'object') continue;
     if (e.type === 'user' && !e.isMeta && e.message && isHumanPrompt(e)) {
       promptChars = textLength(e.message.content);
+      turn += 1;
       continue;
     }
     if (e.type !== 'assistant' || !e.message) continue;
@@ -61,6 +63,7 @@ export async function parseEntries(entries, { file = '' } = {}) {
         tools: [],
         outputChars: 0,
         promptChars,
+        turn,
         subagent: Boolean(e.isSidechain),
       };
       calls.set(key, c);

@@ -1,6 +1,7 @@
 // Agrège les appels : valeur au tarif API, simulation d'un routage adapté, sessions coûteuses.
 import { findModel, findModelById, costOf } from './pricing.js';
 import { classifyTurn, CATEGORIES, THRESHOLDS } from './classify.js';
+import { assessSecondOpinion } from './second-opinion.js';
 
 export const QUALIFIED_MIN_CALLS = 20;
 
@@ -125,8 +126,8 @@ export function compareAt(rawCalls, prices, dateIso) {
   const perSession = (r) => (r.sessionCount ? r.total.value / r.sessionCount : 0);
   const days = (r) => (r.period.first ? Math.max(1, (Date.parse(r.period.last) - Date.parse(r.period.first)) / 86400e3) : 0);
   const summary = (r) => ({ calls: r.callCount, sessions: r.sessionCount, days: days(r), value: r.total.value, perCall: perCall(r), perSession: perSession(r), mix: r.byModel.map((m) => ({ model: m.key, share: r.total.value ? m.value / r.total.value : 0 })) });
-  const b = summary(before);
-  const a = summary(after);
+  const b = { ...summary(before), loopsPerSession: assessSecondOpinion(before).loopsPerSession };
+  const a = { ...summary(after), loopsPerSession: assessSecondOpinion(after).loopsPerSession };
   return {
     date: dateIso,
     before: b,

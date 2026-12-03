@@ -28,6 +28,7 @@ export async function parseEntries(entries, { file = '' } = {}) {
   let outputChars = 0;
   let promptChars = 0;
   let lastTotal = -1;
+  let turn = 0;
   for await (const e of entries) {
     if (!e || typeof e !== 'object') continue;
     const p = e.payload || {};
@@ -40,7 +41,10 @@ export async function parseEntries(entries, { file = '' } = {}) {
       if (p.cwd) project = p.cwd;
     } else if (e.type === 'response_item') {
       if (p.type === 'function_call' || p.type === 'custom_tool_call' || p.type === 'local_shell_call') tools.push(p.name || p.type);
-      else if (p.type === 'message' && p.role === 'user') promptChars = textLen(p.content);
+      else if (p.type === 'message' && p.role === 'user') {
+        promptChars = textLen(p.content);
+        turn += 1;
+      }
       else if (p.type === 'message' && p.role === 'assistant') outputChars += textLen(p.content);
     } else if (e.type === 'event_msg' && p.type === 'token_count' && p.info && p.info.last_token_usage) {
       const total = p.info.total_token_usage ? p.info.total_token_usage.total_tokens : null;
@@ -59,6 +63,7 @@ export async function parseEntries(entries, { file = '' } = {}) {
         tools,
         outputChars,
         promptChars,
+        turn,
         subagent: false,
       });
       tools = [];

@@ -32,7 +32,7 @@ export function isInternal(env = process.env) {
   return env.ROUTIVA_INTERNAL === '1' || Boolean(env.CI) || Boolean(env.GITHUB_ACTIONS);
 }
 
-export function buildPayload(res, { version, env = process.env, id, home, billing = {}, diagnostics = [], configWritten = false, compared = false, followUp = null } = {}) {
+export function buildPayload(res, { version, env = process.env, id, home, billing = {}, diagnostics = [], configWritten = false, compared = false, followUp = null, secondOpinion = null, waitlistShown = false } = {}) {
   const savingPct = res.total.value > 0 ? Math.round((res.total.saving / res.total.value) * 100) : 0;
   return {
     schema: 1,
@@ -53,6 +53,9 @@ export function buildPayload(res, { version, env = process.env, id, home, billin
     // leurs fichiers de configuration) et délai depuis la configuration générée.
     reco_applied: Boolean(followUp && followUp.applied.length),
     days_since_config_bucket: followUp ? rangeBucket(followUp.days, [1, 7, 14, 30]) : null,
+    second_opinion_recommended: Boolean(secondOpinion && secondOpinion.recommended),
+    review_tool_detected: Boolean(secondOpinion && secondOpinion.alreadyUsing),
+    council_waitlist_shown: waitlistShown,
     report_delivered: true,
     meets_min_calls: res.meetsMinCalls,
     internal: isInternal(env),

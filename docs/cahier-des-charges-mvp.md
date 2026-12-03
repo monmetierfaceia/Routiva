@@ -33,6 +33,8 @@ Promesse, en une commande et sans rien envoyer :
 | F4 | **Une recommandation exportable par cause** (`--config`) | Passer du constat à l'action en 2 minutes, sans écriture automatique | Fichiers valides + LISEZMOI ; rien n'est appliqué sans l'utilisateur |
 | F5 | **Mesure avant/après à J+7** | La seule économie crédible est celle qu'on constate | Déclenchée automatiquement au retour de l'utilisateur après une configuration générée (ou `--compare-at`) ; étiquetée « constaté » ; avertit sous 20 appels par période et rappelle qu'une variation n'est pas une cause |
 
+**Ajout du 03/12/2026, rattaché à F3/F4 : la recommandation « seconde opinion »** (pont vers Council, décision COO sur la base de l'étude « Routiva Council » du pôle Stratégie). Voir section 4.5.
+
 Le reste du rapport (répartition par modèle, type de travail, sessions les plus coûteuses) n'est là que pour étayer ces cinq fonctions.
 
 **Hors périmètre v0.1, à décider sur données** : tableau de bord web, comptes, application automatique, autres outils (Cursor…), mesure de qualité des réponses, rejeu d'échantillons, base agrégée « ce qui marche par profil », import de factures, prix des crédits Codex saisi par l'utilisateur.
@@ -78,6 +80,17 @@ Cas à couvrir ensuite : crédits prépayés (même calcul que l'API, solde non 
 3. Mesure constatée après 1 à 2 semaines, normalisée par type de travail (valeur par appel d'édition avant/après, etc.).
 4. Indicateurs de qualité observables sans lire le contenu : nombre d'appels par session pour une tâche, taux de reprises (mêmes fichiers réédités), sessions abandonnées. À valider : ce ne sont que des indices.
 
+### 4.5 Seconde opinion : quand une revue par un second modèle vaut probablement son coût
+
+Fondement (étude Council du 03/12/2026) : à calcul égal, le débat entre IA ne fait en général pas mieux qu'un vote ; les gains mesurés viennent d'une revue par un modèle différent **suivie d'une vérification exécutable** (tests), surtout sur du code. Routiva ne recommande donc qu'une relecture unique du diff par un modèle d'une autre famille, jamais un débat multi-tours.
+
+- **Signal observé** (métadonnées seulement) : boucle de correction = dans une même demande humaine, au moins 3 cycles « modifier → exécuter une commande → re-modifier ».
+- **Recommandée si** : au moins 3 boucles sur la période, reprises ≥ 5 % de la valeur totale, et reprises ≥ 3 fois le coût estimé des revues (une revue ≈ l'appel médian de la boucle). Seuils exposés dans `SO_THRESHOLDS`, à calibrer sur de vrais journaux.
+- **Déconseillée** : exploration et échanges courts (part de la valeur affichée), et tant que les seuils ne sont pas atteints (raison affichée).
+- **Étiquette** : `hypothèse non prouvée`. Rien dans les journaux ne prouve qu'une revue aurait évité les reprises.
+- **Preuve** : si la recommandation est faite lors d'un `--config`, l'audit suivant détecte l'adoption (un outil de revue multi-modèles connu, par exemple `mcp__pal__…`, apparaît dans les sessions) et compare les **boucles de correction par session** avant/après (constaté).
+- **Liste d'attente Council** : lien affiché uniquement si `ROUTIVA_COUNCIL_WAITLIST_URL` (https) est défini **et** qu'une seconde opinion est recommandée. Vide par défaut, rien de public. Le signal anonyme indique si le lien a été affiché ; les clics se comptent sur la page de destination. Un clic n'est jamais une utilisation qualifiée.
+
 ## 5. Architecture
 
 ```
@@ -90,6 +103,7 @@ src/classify.js             type de travail de chaque appel
 src/analyze.js              agrégats, simulation, avant/après
 src/diagnostics.js          règles de diagnostic indépendantes (3 causes max)
 src/plans.js                forfait ou API, par fournisseur
+src/second-opinion.js       boucles de correction, seconde opinion, lien Council
 src/state.js                suivi local des configurations générées (avant/après J+7)
 src/figures.js              natures des chiffres, modes de facturation
 src/report.js               rapport Markdown étiqueté
@@ -148,7 +162,7 @@ Niveau de preuve : emplacements, variables d'environnement, rétention et piège
 **Retour à J+7** : une installation qualifiée qui renvoie un signal 7 jours ou plus après son premier. Le CLI le favorise : après `--config`, il demande de revenir dans 7 jours et calcule alors l'avant/après automatiquement.
 
 Vues livrées (testées sur PostgreSQL 16) :
-- `kpi_audit` : utilisations qualifiées, installations, installations revenues, configurations générées, mesures avant/après, signaux internes exclus ;
+- `kpi_audit` : utilisations qualifiées, installations, installations revenues, configurations générées, mesures avant/après, signaux internes exclus, installations à qui une seconde opinion a été recommandée et à qui le lien Council a été affiché ;
 - `critere_arret` : sur les 100 premières installations qualifiées, % ayant appliqué une recommandation, % revenues à J+7, critère atteint ou non.
 
 Règles :

@@ -19,6 +19,10 @@ npx routiva-audit            # mesure automatiquement l'avant/après
 4. **Une configuration prête à coller par cause** (`--config`) : `settings.json` et sous-agent d'exploration pour Claude Code, profils pour Codex. Rien n'est appliqué à votre place.
 5. **La mesure avant/après.** Relancez l'outil 7 jours après avoir généré une configuration : il détecte si vous l'avez appliquée et compare les deux périodes.
 
+### Et la « seconde opinion » ?
+
+Routiva repère les **boucles de correction** (le modèle modifie, lance les tests, re-modifie, plusieurs fois dans une même demande). Quand elles sont fréquentes et coûteuses, il suggère d'essayer une relecture du diff par un modèle d'une autre famille, suivie des tests. Une seule relecture, pas de débat. Ailleurs (exploration, échanges courts), il la déconseille. C'est étiqueté `[hypothèse non prouvée]` : seule la mesure avant/après (boucles par session) dira si ça a marché.
+
 ## Chaque chiffre dit ce qu'il est
 
 | Étiquette | Signification |
@@ -28,6 +32,7 @@ npx routiva-audit            # mesure automatiquement l'avant/après
 | `[couvert par abonnement]` | Même calcul, mais l'usage est inclus dans votre forfait : **ce n'est pas une dépense**. |
 | `[simulé]` | Les mêmes tokens recalculés avec un autre modèle. Borne haute, sans garantie de qualité. Pour un abonné : exprimé en part de consommation, jamais en dollars. |
 | `[constaté]` | Écart mesuré entre deux périodes réelles. Une variation, pas une cause. |
+| `[hypothèse non prouvée]` | Recommandation fondée sur des signaux indirects (seconde opinion). |
 
 Déclarez votre mode de paiement avec `--billing api|abonnement|inconnu` (par défaut : inconnu), éventuellement par outil : `--billing claude-code=abonnement,codex=api`.
 
@@ -54,7 +59,7 @@ Dossiers lus par défaut : `$CLAUDE_CONFIG_DIR` ou `~/.claude` et `~/.config/cla
 
 - Aucune connexion réseau par défaut.
 - Fichiers écrits : seulement ceux que vous demandez (`--out`, `--config`), plus `~/.routiva/state.json` (date et identifiants des recommandations générées, pour la mesure avant/après) et `~/.routiva/install-id` (seulement si vous activez ou affichez le signal anonyme). `--forget` efface tout.
-- **Signal anonyme (opt-in)** : `--share-anonymous-stats` ou `ROUTIVA_TELEMETRY=1`. Il contient uniquement des tranches (nombre d'appels, valeur, % d'économie simulée), les identifiants des causes détectées, et des booléens (configuration générée, recommandation appliquée, avant/après mesuré). Jamais de chemin, de nom de projet, de modèle ou de montant exact. Lancez `--show-anonymous-stats` pour le voir avant tout envoi.
+- **Signal anonyme (opt-in)** : `--share-anonymous-stats` ou `ROUTIVA_TELEMETRY=1`. Il contient uniquement des tranches (nombre d'appels, valeur, % d'économie simulée), les identifiants des causes détectées, et des booléens (configuration générée, recommandation appliquée, avant/après mesuré, seconde opinion recommandée, lien Council affiché). Jamais de chemin, de nom de projet, de modèle ou de montant exact. Lancez `--show-anonymous-stats` pour le voir avant tout envoi.
 - Zéro dépendance npm.
 
 ## Développement
@@ -73,6 +78,7 @@ Variables d'environnement :
 | `ROUTIVA_INTERNAL=1` | **Obligatoire pour l'équipe Routiva** : marque le signal comme interne, jamais compté comme utilisation qualifiée. `CI` et `GITHUB_ACTIONS` ont le même effet. |
 | `ROUTIVA_TELEMETRY_URL` | Point de collecte (vide par défaut : rien n'est envoyé). Ex. `https://<projet>.supabase.co/rest/v1/audit_events` |
 | `ROUTIVA_TELEMETRY_KEY` | Clé publique du point de collecte (droit d'insertion seulement). Jamais dans le code. |
+| `ROUTIVA_COUNCIL_WAITLIST_URL` | Lien de liste d'attente « Council » (https uniquement). Vide par défaut : aucun lien affiché. Affiché seulement quand une seconde opinion est recommandée. |
 
 Le schéma de collecte et les vues de suivi (utilisations qualifiées, critère d'arrêt) sont dans `supabase/migrations/`. Le cahier des charges du MVP est dans [docs/cahier-des-charges-mvp.md](docs/cahier-des-charges-mvp.md).
 

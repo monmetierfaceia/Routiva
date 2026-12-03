@@ -11,6 +11,7 @@ import { renderReport } from './report.js';
 import { buildConfigs, writeConfigs } from './config-gen.js';
 import { buildPayload, sendPayload } from './telemetry.js';
 import { comparePlans } from './plans.js';
+import { assessSecondOpinion, waitlistUrl, REVIEW_TOOL_PATTERN } from './second-opinion.js';
 import { loadState, recordConfig, lastConfig, detectApplied, daysBetween } from './state.js';
 
 export const VERSION = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
@@ -103,6 +104,8 @@ export async function run(argv, { env = process.env, stdout = process.stdout, st
   const res = analyze(calls, prices);
   const diagnostics = diagnose(res);
   const plans = comparePlans(res, prices);
+  const secondOpinion = assessSecondOpinion(res);
+  const waitlist = waitlistUrl(env);
   const configs = buildConfigs(res);
 
   // Suivi : si une configuration a été générée lors d'un audit précédent, on vérifie si elle
@@ -111,6 +114,8 @@ export async function run(argv, { env = process.env, stdout = process.stdout, st
   let followUp = null;
   if (prev) {
     const applied = detectApplied(prev.recommendations, { home, claudeDirs: dirsBySource['claude-code'], codexDirs: dirsBySource.codex });
+    // Seconde opinion adoptée : un outil de revue multi-modèles apparaît après la recommandation.
+    if ((prev.recommendations || []).includes('second-opinion') && calls.some((c) => c.timestamp >= prev.at && c.tools.some((t) => REVIEW_TOOL_PATTERN.test(String(t))))) applied.push('second-opinion');
     followUp = { at: prev.at, days: daysBetween(prev.at, now), applied, recommendations: prev.recommendations };
   }
   const compareDate = values['compare-at'] || (followUp && followUp.days >= 7 ? followUp.at.slice(0, 10) : null);
@@ -118,9 +123,9 @@ export async function run(argv, { env = process.env, stdout = process.stdout, st
 
   if (values.json) {
     const { calls: _omit, ...summary } = res;
-    stdout.write(JSON.stringify({ version: VERSION, filesScanned: files, billing, pricesChecked: prices.checked, natures: { value: Object.fromEntries(Object.entries(billing).map(([k, v]) => [k, v === 'abonnement' ? 'abonnement' : 'estime'])), simulated: 'simule', comparison: 'constate', counts: 'observe', plansApiMonthly: 'estime' }, ...summary, diagnostics, plans, followUp, comparison, configs }, null, 2) + '\n');
+    stdout.write(JSON.stringify({ version: VERSION, filesScanned: files, billing, pricesChecked: prices.checked, natures: { value: Object.fromEntries(Object.entries(billing).map(([k, v]) => [k, v === 'abonnement' ? 'abonnement' : 'estime'])), simulated: 'simule', comparison: 'constate', counts: 'observe', plansApiMonthly: 'estime' }, ...summary, diagnostics, plans, secondOpinion, followUp, comparison, configs }, null, 2) + '\n');
   } else {
-    const report = renderReport(res, { version: VERSION, billing, diagnostics, comparison, plans, prices, followUp });
+    const report = renderReport(res, { version: VERSION, billing, diagnostics, comparison, plans, prices, followUp, secondOpinion, waitlist });
     stdout.write(report + '\n');
     if (values.out) {
       writeFileSync(resolve(values.out), report + '\n');
@@ -131,12 +136,12 @@ export async function run(argv, { env = process.env, stdout = process.stdout, st
   const configWritten = Boolean(values.config && configs.length);
   if (configWritten) {
     writeConfigs(resolve(values.config), configs);
-    recordConfig(home, { at: now, recommendations: configs.map((c) => c.recommendation) });
+    recordConfig(home, { at: now, recommendations: [...configs.map((c) => c.recommendation), ...(secondOpinion.recommended ? ['second-opinion'] : [])] });
     stderr.write(`Configuration de routage écrite dans ${resolve(values.config)} (lire LISEZMOI.md avant de l'appliquer).\nRelancez routiva-audit dans 7 jours : il mesurera l'effet réel du changement.\n`);
   }
 
   if (res.callCount > 0 && (values['share-anonymous-stats'] || values['show-anonymous-stats'])) {
-    const payload = buildPayload(res, { version: VERSION, env, billing, diagnostics, configWritten, compared: Boolean(comparison), followUp, home });
+    const payload = buildPayload(res, { version: VERSION, env, billing, diagnostics, configWritten, compared: Boolean(comparison), followUp, secondOpinion, waitlistShown: Boolean(waitlist && secondOpinion.recommended), home });
     if (values['show-anonymous-stats']) stderr.write(`Signal anonyme :\n${JSON.stringify(payload, null, 2)}\n`);
     if (values['share-anonymous-stats']) {
       const r = await sendPayload(payload, { env, fetchImpl });
