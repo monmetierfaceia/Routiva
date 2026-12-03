@@ -120,4 +120,44 @@ test('adoption détectée : outil de revue multi-modèles vu après la recommand
   assert.match(out.text, /Boucles de correction par session/);
   assert.match(err.text, /"reco_applied": true/);
   assert.match(err.text, /"council_waitlist_shown": false/);
+  assert.match(err.text, /"so_applied": true/);
+  assert.match(err.text, /"loops_trend": "stable"/);
+  assert.match(out.text, /Erreurs d’outils par tâche/);
+});
+
+test('signaux de résultat : erreurs d’outils et fichiers hachés (Claude Code), code de sortie (Codex)', async () => {
+  const claude = await import('../src/adapters/claude-code.js');
+  const codex = await import('../src/adapters/codex.js');
+  const usage = { input_tokens: 5, output_tokens: 50, cache_read_input_tokens: 100 };
+  const asst = (id, blocks) => ({ type: 'assistant', sessionId: 's', requestId: id, timestamp: `2026-11-01T10:00:0${id}Z`, message: { id: `m${id}`, model: 'claude-sonnet-5-5', usage, content: blocks } });
+  const result = (toolId, isError) => ({ type: 'user', sessionId: 's', message: { content: [{ type: 'tool_result', tool_use_id: toolId, is_error: isError, content: 'sortie secrète' }] } });
+  const entries = [
+    { type: 'user', sessionId: 's', message: { content: 'corrige le bug' } },
+    asst(1, [{ type: 'tool_use', id: 't1', name: 'Edit', input: { file_path: '/home/moi/secret/app.ts' } }]), result('t1', false),
+    asst(2, [{ type: 'tool_use', id: 't2', name: 'Bash', input: { command: 'npm test' } }]), result('t2', true),
+    asst(3, [{ type: 'tool_use', id: 't3', name: 'Edit', input: { file_path: '/home/moi/secret/app.ts' } }]), result('t3', false),
+    asst(4, [{ type: 'tool_use', id: 't4', name: 'Bash', input: { command: 'npm test' } }]), result('t4', true),
+    asst(5, [{ type: 'tool_use', id: 't5', name: 'Edit', input: { file_path: '/home/moi/secret/app.ts' } }]), result('t5', false),
+  ];
+  const calls = await claude.parseEntries(entries);
+  assert.equal(calls.reduce((n, c) => n + c.toolErrors, 0), 2);
+  assert.equal(calls[0].files[0], calls[2].files[0]);
+  const json = JSON.stringify(calls);
+  assert.ok(!json.includes('secret') && !json.includes('npm test'), 'ni chemin, ni commande, ni sortie conservés');
+  // 2 corrections ratées sur le même fichier suffisent à classer la tâche en boucle de correction.
+  const res = analyze(calls, prices);
+  const [task] = buildTasks(res.calls);
+  assert.equal(task.cycles, 2);
+  assert.equal(task.sameFileCycles, 2);
+  assert.equal(task.toolErrors, 2);
+  assert.equal(profileOf(task), 'boucle-correction');
+
+  const cx = await codex.parseEntries([
+    { type: 'turn_context', payload: { model: 'gpt-5-codex' } },
+    { type: 'response_item', payload: { type: 'function_call', name: 'shell' } },
+    { type: 'event_msg', payload: { type: 'token_count', info: { total_token_usage: { total_tokens: 10 }, last_token_usage: { input_tokens: 5, output_tokens: 5 } } } },
+    { type: 'response_item', payload: { type: 'function_call_output', output: JSON.stringify({ output: 'FAIL secret', metadata: { exit_code: 1 } }) } },
+  ]);
+  assert.equal(cx[0].toolErrors, 1);
+  assert.ok(!JSON.stringify(cx).includes('secret'));
 });

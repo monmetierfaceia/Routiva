@@ -11,6 +11,14 @@ export function rangeBucket(n, edges) {
   return `${edges[edges.length - 1]}+`;
 }
 
+// Baisse, stable (±10 %) ou hausse.
+export function trend(before, after) {
+  if (!before && !after) return 'stable';
+  if (!before) return 'hausse';
+  const r = (after - before) / before;
+  return r < -0.1 ? 'baisse' : r > 0.1 ? 'hausse' : 'stable';
+}
+
 export function installId(dir = join(homedir(), '.routiva')) {
   const file = join(dir, 'install-id');
   try {
@@ -32,7 +40,7 @@ export function isInternal(env = process.env) {
   return env.ROUTIVA_INTERNAL === '1' || Boolean(env.CI) || Boolean(env.GITHUB_ACTIONS);
 }
 
-export function buildPayload(res, { version, env = process.env, id, home, billing = {}, diagnostics = [], configWritten = false, compared = false, followUp = null, secondOpinion = null, waitlistShown = false } = {}) {
+export function buildPayload(res, { version, env = process.env, id, home, billing = {}, diagnostics = [], configWritten = false, compared = false, comparison = null, followUp = null, secondOpinion = null, waitlistShown = false } = {}) {
   const savingPct = res.total.value > 0 ? Math.round((res.total.saving / res.total.value) * 100) : 0;
   return {
     schema: 1,
@@ -56,6 +64,11 @@ export function buildPayload(res, { version, env = process.env, id, home, billin
     second_opinion_recommended: Boolean(secondOpinion && secondOpinion.recommended),
     second_opinion_profiles: secondOpinion ? secondOpinion.worthProfiles : [],
     second_opinion_params_source: secondOpinion ? secondOpinion.paramsSource : null,
+    // Validation de l'angle « seconde opinion » sur des sessions réelles : sens de la variation
+    // des signaux de résultat avant/après (jamais les valeurs), et si la revue a été adoptée.
+    so_applied: Boolean(followUp && followUp.applied.includes('second-opinion')),
+    loops_trend: comparison && comparison.enoughData ? trend(comparison.before.loopsPerSession, comparison.after.loopsPerSession) : null,
+    errors_trend: comparison && comparison.enoughData ? trend(comparison.before.errorsPerTask, comparison.after.errorsPerTask) : null,
     review_tool_detected: Boolean(secondOpinion && secondOpinion.alreadyUsing),
     council_waitlist_shown: waitlistShown,
     report_delivered: true,

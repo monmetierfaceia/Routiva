@@ -6,7 +6,13 @@
 // Aucun texte de prompt, de réponse ou de code n'est conservé.
 import { basename, dirname, join } from 'node:path';
 import { homedir } from 'node:os';
+import { createHash } from 'node:crypto';
 import { readJsonl, findJsonlFiles } from './jsonl.js';
+
+// Empreinte d'un chemin de fichier : permet de reconnaître « le même fichier » sans conserver
+// le chemin. Jamais affichée ni envoyée.
+export const fileKey = (path) => createHash('sha256').update(String(path)).digest('hex').slice(0, 12);
+const FILE_TOOLS = new Set(['Edit', 'MultiEdit', 'Write', 'NotebookEdit']);
 
 export const id = 'claude-code';
 export const label = 'Claude Code';
@@ -37,11 +43,18 @@ function isHumanPrompt(entry) {
 // entries : itérable (sync ou async) d'objets JSON. Retourne une liste d'appels normalisés.
 export async function parseEntries(entries, { file = '' } = {}) {
   const calls = new Map();
+  const byToolUse = new Map(); // id d'appel d'outil → appel de modèle, pour rattacher les erreurs
   let promptChars = 0;
   let turn = 0; // numéro de la demande humaine en cours (pour repérer les boucles de correction)
   const project = file ? basename(dirname(file)) : '';
   for await (const e of entries) {
     if (!e || typeof e !== 'object') continue;
+    // Résultat d'outil : on ne garde que le drapeau d'erreur (refus de l'utilisateur compris).
+    if (e.type === 'user' && e.message && Array.isArray(e.message.content)) {
+      for (const b of e.message.content) {
+        if (b && b.type === 'tool_result' && b.is_error === true && byToolUse.has(b.tool_use_id)) byToolUse.get(b.tool_use_id).toolErrors += 1;
+      }
+    }
     if (e.type === 'user' && !e.isMeta && e.message && isHumanPrompt(e)) {
       promptChars = textLength(e.message.content);
       turn += 1;
@@ -61,6 +74,8 @@ export async function parseEntries(entries, { file = '' } = {}) {
         model: m.model,
         usage: { input: 0, output: 0, cacheWrite: 0, cacheRead: 0 },
         tools: [],
+        files: [],
+        toolErrors: 0,
         outputChars: 0,
         promptChars,
         turn,
@@ -75,7 +90,12 @@ export async function parseEntries(entries, { file = '' } = {}) {
     c.usage.cacheWrite = Math.max(c.usage.cacheWrite, u.cache_creation_input_tokens || 0);
     c.usage.cacheRead = Math.max(c.usage.cacheRead, u.cache_read_input_tokens || 0);
     for (const b of Array.isArray(m.content) ? m.content : []) {
-      if (b && b.type === 'tool_use' && b.name) c.tools.push(b.name);
+      if (b && b.type === 'tool_use' && b.name) {
+        c.tools.push(b.name);
+        if (b.id) byToolUse.set(b.id, c);
+        const path = b.input && (b.input.file_path || b.input.notebook_path);
+        if (FILE_TOOLS.has(b.name) && path) c.files.push(fileKey(path));
+      }
       if (b && b.type === 'text' && typeof b.text === 'string') c.outputChars += b.text.length;
     }
   }

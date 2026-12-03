@@ -126,8 +126,12 @@ export function compareAt(rawCalls, prices, dateIso) {
   const perSession = (r) => (r.sessionCount ? r.total.value / r.sessionCount : 0);
   const days = (r) => (r.period.first ? Math.max(1, (Date.parse(r.period.last) - Date.parse(r.period.first)) / 86400e3) : 0);
   const summary = (r) => ({ calls: r.callCount, sessions: r.sessionCount, days: days(r), value: r.total.value, perCall: perCall(r), perSession: perSession(r), mix: r.byModel.map((m) => ({ model: m.key, share: r.total.value ? m.value / r.total.value : 0 })) });
-  const b = { ...summary(before), loopsPerSession: assessSecondOpinion(before).loopsPerSession };
-  const a = { ...summary(after), loopsPerSession: assessSecondOpinion(after).loopsPerSession };
+  const signals = (r) => {
+    const so = assessSecondOpinion(r);
+    return { loopsPerSession: so.loopsPerSession, errorsPerTask: so.tasks ? so.toolErrors / so.tasks : 0, sameFileCyclesPerTask: so.tasks ? so.sameFileCycles / so.tasks : 0, tasks: so.tasks };
+  };
+  const b = { ...summary(before), ...signals(before) };
+  const a = { ...summary(after), ...signals(after) };
   return {
     date: dateIso,
     before: b,

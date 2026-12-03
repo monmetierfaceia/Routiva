@@ -96,6 +96,7 @@ export function renderReport(res, opts = {}) {
       p.worth ? `revue probablement rentable : ${p.review.charAt(0).toLowerCase()}${p.review.slice(1)}` : `pas de revue : ${p.reason.charAt(0).toLowerCase()}${p.reason.slice(1)}`,
     ])));
     out.push('');
+    out.push(`- Signaux de résultat relevés : ${int(so.toolErrors)} erreur(s) ou refus d'outils, ${int(so.sameFileCycles)} correction(s) ratée(s) sur un fichier déjà modifié dans la même tâche. ${tag('observe')}`);
     out.push(`- Méthode : gain espéré = probabilité qu'une revue évite la reprise × reprises observées ; revue jugée rentable si ce gain dépasse ${String(so.margin ?? 1.5).replace('.', ',')} fois son coût, sur au moins 3 tâches.`);
     out.push(so.paramsSource === 'benchmark'
       ? `- Probabilités issues du benchmark Routiva (version ${so.paramsVersion}). Elles restent des moyennes : votre cas peut différer.`
@@ -134,6 +135,9 @@ export function renderReport(res, opts = {}) {
       ['Valeur par appel', usd(c.before.perCall), usd(c.after.perCall)],
       ['Valeur par session', usd(c.before.perSession), usd(c.after.perSession)],
       ['Boucles de correction par session', c.before.loopsPerSession.toFixed(2).replace('.', ','), c.after.loopsPerSession.toFixed(2).replace('.', ',')],
+      ['Erreurs d’outils par tâche', c.before.errorsPerTask.toFixed(2).replace('.', ','), c.after.errorsPerTask.toFixed(2).replace('.', ',')],
+      ['Corrections ratées sur le même fichier, par tâche', c.before.sameFileCyclesPerTask.toFixed(2).replace('.', ','), c.after.sameFileCyclesPerTask.toFixed(2).replace('.', ',')],
+      ['Tâches', int(c.before.tasks), int(c.after.tasks)],
     ]));
     out.push('');
     if (c.perCallChange != null) out.push(`Variation de la valeur par appel : **${signedPct(c.perCallChange)}** ${tag('constate')}`);

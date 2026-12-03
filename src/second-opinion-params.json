@@ -8,6 +8,7 @@
   "minShare": 0.05,
   "detection": {
     "minCycles": 3,
+    "minSameFileCycles": 2,
     "planMinOutputTokens": 3000,
     "planMinWrites": 5,
     "relaunchMaxPromptChars": 120

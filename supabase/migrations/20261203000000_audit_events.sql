@@ -30,6 +30,9 @@ create table if not exists public.audit_events (
   second_opinion_profiles text[] not null default '{}',
   second_opinion_params_source text,
   review_tool_detected boolean not null default false,
+  so_applied boolean not null default false,
+  loops_trend text check (loops_trend in ('baisse', 'stable', 'hausse')),
+  errors_trend text check (errors_trend in ('baisse', 'stable', 'hausse')),
   council_waitlist_shown boolean not null default false,
   report_delivered boolean not null default false,
   meets_min_calls boolean not null default false,
@@ -117,3 +120,21 @@ from suivi;
 
 -- Les vues ne sont lisibles qu'avec la clé de service (équipe), jamais avec la clé publique.
 revoke all on public.qualified_usages, public.kpi_audit, public.critere_arret from anon, authenticated;
+
+-- Validation de l'angle « seconde opinion » sur des sessions réelles (opt-in) : parmi les mesures
+-- avant/après significatives, sens de la variation des boucles et des erreurs selon que la revue
+-- a été adoptée ou non. Corrélation observée, pas causalité.
+create or replace view public.validation_seconde_opinion
+with (security_invoker = true) as
+select
+  so_applied as revue_adoptee,
+  count(*) as mesures,
+  count(*) filter (where loops_trend = 'baisse') as boucles_en_baisse,
+  count(*) filter (where loops_trend = 'hausse') as boucles_en_hausse,
+  count(*) filter (where errors_trend = 'baisse') as erreurs_en_baisse,
+  count(*) filter (where errors_trend = 'hausse') as erreurs_en_hausse
+from public.audit_events
+where internal = false and compare_run and loops_trend is not null
+group by so_applied;
+
+revoke all on public.validation_seconde_opinion from anon, authenticated;

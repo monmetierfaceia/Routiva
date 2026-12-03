@@ -63,12 +63,16 @@ function describeTask(list, next) {
   let firstRework = -1;
   let firstWrite = -1;
   let planOutput = 0;
+  let sameFileCycles = 0; // re-modification d'un fichier déjà modifié, après une exécution
+  const edited = new Set();
   list.forEach((c, i) => {
     if (isWrite(c)) {
       if (started && execSinceWrite) {
         cycles += 1;
         if (firstRework < 0) firstRework = i;
+        if ((c.files || []).some((f) => edited.has(f))) sameFileCycles += 1;
       }
+      for (const f of c.files || []) edited.add(f);
       if (firstWrite < 0) firstWrite = i;
       started = true;
       execSinceWrite = false;
@@ -86,6 +90,8 @@ function describeTask(list, next) {
     writes: list.filter(isWrite).length,
     execs: list.filter(isExec).length,
     cycles,
+    sameFileCycles,
+    toolErrors: list.reduce((n, c) => n + (c.toolErrors || 0), 0),
     reworkValue: firstRework >= 0 ? sum(list.slice(firstRework)) : 0,
     planOutput,
     implementationValue: firstWrite >= 0 ? sum(list.slice(firstWrite)) : 0,
@@ -97,7 +103,8 @@ function describeTask(list, next) {
 // Profil d'une tâche, du plus prometteur au moins prometteur pour une revue.
 export function profileOf(task, d = DEFAULT_PARAMS.detection) {
   if (task.writes === 0) return 'lecture';
-  if (task.cycles >= d.minCycles) return 'boucle-correction';
+  // Boucle : 3 cycles ou plus, ou 2 corrections ratées sur les mêmes fichiers (règle du pôle Stratégie).
+  if (task.cycles >= d.minCycles || task.sameFileCycles >= (d.minSameFileCycles ?? 2)) return 'boucle-correction';
   if (task.planOutput >= d.planMinOutputTokens && task.writes >= d.planMinWrites) return 'plan-couteux';
   if (task.writes > 0 && task.next && task.next.promptChars > 0 && task.next.promptChars <= d.relaunchMaxPromptChars && task.next.writes > 0) return 'relance-humaine';
   return 'passe-unique';
@@ -118,8 +125,10 @@ export function assessSecondOpinion(res, params = DEFAULT_PARAMS) {
   for (const t of tasks) {
     const p = profileOf(t, params.detection);
     const conf = params.profiles[p];
-    const agg = byProfile.get(p) || { profile: p, tasks: 0, value: 0, avoidable: 0, reviewCost: 0, expectedGain: 0 };
+    const agg = byProfile.get(p) || { profile: p, tasks: 0, value: 0, avoidable: 0, reviewCost: 0, expectedGain: 0, toolErrors: 0, sameFileCycles: 0 };
     agg.tasks += 1;
+    agg.toolErrors += t.toolErrors;
+    agg.sameFileCycles += t.sameFileCycles;
     agg.value += t.value;
     const av = avoidable(t, p);
     agg.avoidable += av;
@@ -148,6 +157,8 @@ export function assessSecondOpinion(res, params = DEFAULT_PARAMS) {
     reason: worthProfiles.length ? 'au moins un type de tâche où une revue vaut probablement son coût' : 'aucun type de tâche où une revue vaudrait probablement son coût',
     profiles,
     tasks: tasks.length,
+    toolErrors: tasks.reduce((n, t) => n + t.toolErrors, 0),
+    sameFileCycles: tasks.reduce((n, t) => n + t.sameFileCycles, 0),
     wasteShare,
     margin: params.margin,
     paramsSource: params.source,

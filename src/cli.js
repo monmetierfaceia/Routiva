@@ -143,7 +143,7 @@ export async function run(argv, { env = process.env, stdout = process.stdout, st
   }
 
   if (res.callCount > 0 && (values['share-anonymous-stats'] || values['show-anonymous-stats'])) {
-    const payload = buildPayload(res, { version: VERSION, env, billing, diagnostics, configWritten, compared: Boolean(comparison), followUp, secondOpinion, waitlistShown: Boolean(waitlist && secondOpinion.recommended), home });
+    const payload = buildPayload(res, { version: VERSION, env, billing, diagnostics, configWritten, compared: Boolean(comparison), comparison, followUp, secondOpinion, waitlistShown: Boolean(waitlist && secondOpinion.recommended), home });
     if (values['show-anonymous-stats']) stderr.write(`Signal anonyme :\n${JSON.stringify(payload, null, 2)}\n`);
     if (values['share-anonymous-stats']) {
       const r = await sendPayload(payload, { env, fetchImpl });
