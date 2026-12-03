@@ -86,7 +86,19 @@ Décision du PDG : Council n'est pas un produit ; le benchmark sert à apprendre
    - une autre IA seule, nettement moins chère et pas plus de 5 points en dessous, est signalée comme **économie mesurée**.
 6. **Trois étiquettes, jamais mélangées** : *économie théorique* (tarifs × tokens supposés, dossier technique), *économie mesurée* (tokens constatés sur le benchmark à qualité non inférieure), *amélioration de qualité constatée* (vérité terrain, IC 95 % > 0).
 
-## 8. Limites connues
+## 8. Amendement 2 — 3 décembre 2026, avant toute exécution réelle
+
+À la demande du pôle Stratégie : l'hypothèse dont dépend la différenciation d'Audit est que des **signaux observables** permettent de prédire où une stratégie plus chère aide. Le benchmark en teste l'analogue sur tâches à vérité terrain (section « Signaux prédictifs » du rapport) :
+
+- **S1, vérification échouée** (tests d'exemple ou script de calcul en échec) : coûte une seule IA, donc utilisable avant de payer une deuxième.
+- **S2, désaccord entre les réponses indépendantes** : suppose d'avoir déjà payé plusieurs IA ; sert de référence.
+- Pour chaque signal et chaque stratégie : P(utile ∣ signal), P(utile ∣ pas de signal), part des cas utiles détectés, dégâts évités quand on n'escalade pas.
+
+Ce que le benchmark **ne** teste pas : les signaux de **métadonnées de session** (reprises sur les mêmes fichiers, rejets, commits annulés). Il faut pour cela des sessions réelles avec un résultat connu ; c'est une expérience distincte.
+
+Bras non retenu pour l'instant : l'« advisor » natif de Claude Code (Sonnet conseillé par Opus). Il exige l'API Anthropic payante, ce qui contredit la règle « zéro dépense ». Les seuls chiffres disponibles sont ceux d'Anthropic (+2,7 pts sur SWE-bench Multilingual, −11,9 % de coût), non vérifiés de façon indépendante. Il sera ajouté si une dépense est approuvée.
+
+## 9. Limites connues
 
 - Modèles gratuits uniquement : les résultats peuvent différer sur des modèles de pointe.
 - Questions factuelles sans recherche de sources en v0 : la vérification « par sources » n'est pas testée.

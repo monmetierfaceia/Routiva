@@ -91,10 +91,52 @@ export function renderReport(rows, cfg, { simulated = false } = {}) {
   L.push('');
   const ad = ok.filter((r) => r.arm === 'council-adaptatif');
   if (ad.length) L.push(`Unanimité des réponses indépendantes (débat évité en mode adaptatif) : ${pct(ad.filter((r) => r.unanimous).length / ad.length)}.`, '');
+  L.push(...renderSignals(ok, cfg.participants[0]), '');
   L.push('Lecture : une hypothèse n\'est confirmée que si l\'IC 95 % de l\'écart est entièrement au-dessus de 0. Avec moins de ~100 tâches, le test est exploratoire (puissance insuffisante pour un écart < 10 pts).');
   if (errors.length) {
     L.push('', '## Erreurs d\'exécution', '');
     for (const e of errors.slice(0, 20)) L.push(`- ${e.task} (rép. ${e.rep}) : ${e.error}`);
   }
   return L.join('\n');
+}
+
+// Les signaux observables AVANT de payer une 2e IA prédisent-ils les cas où elle aide ?
+// Signaux : désaccord entre réponses indépendantes ; échec de la vérification système de l'IA seule.
+// « Utile » = l'IA seule se trompe et la stratégie a raison ; « nuisible » = l'inverse.
+export function signalAnalysis(rows, ref, arms = ['seul+verif:' + ref, 'cross-review', 'council', 'vote-modeles']) {
+  const key = (r) => `${r.task}#${r.rep}`;
+  const byKey = new Map();
+  for (const r of rows) {
+    if (!byKey.has(key(r))) byKey.set(key(r), {});
+    byKey.get(key(r))[r.arm] = r;
+  }
+  const signals = {
+    'désaccord entre IA': (g) => g['council-adaptatif'] && !g['council-adaptatif'].unanimous,
+    'vérification échouée': (g) => g['seul+verif:' + ref] && g['seul+verif:' + ref].retried,
+  };
+  const res = [];
+  for (const [name, f] of Object.entries(signals)) {
+    for (const arm of arms) {
+      let on = 0, onUseful = 0, off = 0, offUseful = 0, useful = 0, harmOff = 0;
+      for (const g of byKey.values()) {
+        const base = g['seul:' + ref];
+        const a = g[arm];
+        if (!base || !a || f(g) == null) continue;
+        const u = !base.correct && a.correct;
+        const h = base.correct && !a.correct;
+        if (u) useful++;
+        if (f(g)) { on++; if (u) onUseful++; } else { off++; if (u) offUseful++; if (h) harmOff++; }
+      }
+      if (on + off) res.push({ signal: name, arm, on, off, pUsefulOn: on ? onUseful / on : null, pUsefulOff: off ? offUseful / off : null, recall: useful ? onUseful / useful : null, harmAvoided: harmOff });
+    }
+  }
+  return res;
+}
+
+function renderSignals(rows, ref) {
+  const f = (x) => (x == null ? '—' : `${(100 * x).toFixed(0)} %`);
+  const L = ['## Signaux prédictifs : quand une stratégie plus chère aide-t-elle ?', '', '| Signal | Stratégie | Cas avec signal | P(utile ∣ signal) | P(utile ∣ pas de signal) | Part des cas utiles détectés | Dégâts évités sans signal |', '|---|---|---|---|---|---|---|'];
+  for (const s of signalAnalysis(rows, ref)) L.push(`| ${s.signal} | ${s.arm} | ${s.on}/${s.on + s.off} | ${f(s.pUsefulOn)} | ${f(s.pUsefulOff)} | ${f(s.recall)} | ${s.harmAvoided} |`);
+  L.push('', 'Un bon signal a P(utile ∣ signal) élevé, P(utile ∣ pas de signal) proche de 0, et détecte la plupart des cas utiles. C\'est l\'analogue, sur tâches à vérité terrain, de l\'hypothèse « les signaux de session prédisent où une 2e IA aide ».');
+  return L;
 }
