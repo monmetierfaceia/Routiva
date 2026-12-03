@@ -27,6 +27,8 @@ create table if not exists public.audit_events (
   reco_applied boolean not null default false,
   days_since_config_bucket text,
   second_opinion_recommended boolean not null default false,
+  second_opinion_profiles text[] not null default '{}',
+  second_opinion_params_source text,
   review_tool_detected boolean not null default false,
   council_waitlist_shown boolean not null default false,
   report_delivered boolean not null default false,
@@ -47,6 +49,7 @@ create policy "insertion anonyme" on public.audit_events
     and schema = 1
     and char_length(version) <= 20
     and coalesce(array_length(diagnostics, 1), 0) <= 20
+    and coalesce(array_length(second_opinion_profiles, 1), 0) <= 10
   );
 
 -- Utilisation qualifiée (objectif 1 000) : audit externe abouti sur des journaux réels

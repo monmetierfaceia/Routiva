@@ -5,7 +5,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { loadPrices } from '../src/pricing.js';
 import { analyze } from '../src/analyze.js';
-import { findFixLoops, assessSecondOpinion, waitlistUrl } from '../src/second-opinion.js';
+import { buildTasks, profileOf, assessSecondOpinion, waitlistUrl, DEFAULT_PARAMS, loadSecondOpinionParams } from '../src/second-opinion.js';
 import { renderReport } from '../src/report.js';
 
 const prices = loadPrices();
@@ -23,43 +23,75 @@ const fixLoop = (sessionId, turn, cycles) => {
   return out;
 };
 
-test('boucles : compte les cycles modifier → exécuter → modifier par demande', () => {
-  const res = analyze([...fixLoop('a', 1, 4), ...fixLoop('a', 2, 1), call('b', 1, ['Edit']), call('b', 1, ['Edit'])], prices);
-  const loops = findFixLoops(res.calls);
-  assert.equal(loops.length, 1);
-  assert.equal(loops[0].cycles, 4);
-  assert.ok(loops[0].reworkValue > loops[0].reviewCost);
+const profiles = (calls) => {
+  const res = analyze(calls, prices);
+  return buildTasks(res.calls).map((t) => profileOf(t));
+};
+
+test('profils de tâche : boucle, passe unique, lecture, plan coûteux, relance humaine', () => {
+  assert.deepEqual(profiles(fixLoop('a', 1, 4)), ['boucle-correction']);
+  assert.deepEqual(profiles(fixLoop('a', 1, 1)), ['passe-unique']);
+  assert.deepEqual(profiles([call('a', 1, ['Read']), call('a', 1, ['Bash']), call('a', 1, [])]), ['lecture']);
+  const plan = [call('p', 1, [], { usage: { input: 50, output: 5000, cacheWrite: 0, cacheRead: 30000 } }), ...Array.from({ length: 6 }, () => call('p', 1, ['Edit']))];
+  assert.deepEqual(profiles(plan), ['plan-couteux']);
+  const relance = [call('r', 1, ['Edit']), call('r', 1, ['Bash']), call('r', 2, ['Edit'], { promptChars: 40 }), call('r', 2, ['Bash'], { promptChars: 40 })];
+  assert.deepEqual(profiles(relance), ['relance-humaine', 'passe-unique']);
 });
 
-test('seconde opinion recommandée quand les reprises sont fréquentes et coûteuses', () => {
+test('recommandée seulement pour les boucles de correction fréquentes et coûteuses', () => {
   const calls = [];
   for (let s = 0; s < 4; s++) calls.push(...fixLoop(`s${s}`, 1, 5));
+  for (let s = 0; s < 4; s++) calls.push(...fixLoop(`u${s}`, 1, 1));
   const so = assessSecondOpinion(analyze(calls, prices));
   assert.equal(so.recommended, true);
-  assert.equal(so.loops, 4);
-  assert.ok(so.reworkShare > 0.5);
+  assert.deepEqual(so.worthProfiles, ['boucle-correction']);
+  const single = so.profiles.find((p) => p.profile === 'passe-unique');
+  assert.equal(single.worth, false);
+  assert.equal(so.paramsSource, 'hypothese');
 });
 
-test('seconde opinion déconseillée sans boucles (exploration, échanges courts)', () => {
-  const calls = [];
-  for (let i = 0; i < 30; i++) calls.push(call('x', i, i % 2 ? ['Read', 'Grep'] : [], { usage: { input: 50, output: 100, cacheWrite: 0, cacheRead: 20000 } }));
-  const so = assessSecondOpinion(analyze(calls, prices));
-  assert.equal(so.recommended, false);
-  assert.match(so.reason, /trop peu de boucles/);
-  assert.ok(so.notWorthShare > 0.5);
+test('« ne pas le faire » : sans boucles, ou si le benchmark mesure un gain nul', () => {
+  const quiet = [];
+  for (let i = 0; i < 30; i++) quiet.push(call('x', i, i % 2 ? ['Read', 'Grep'] : [], { usage: { input: 50, output: 100, cacheWrite: 0, cacheRead: 20000 } }));
+  const so1 = assessSecondOpinion(analyze(quiet, prices));
+  assert.equal(so1.recommended, false);
+  assert.ok(so1.wasteShare > 0.9);
+  const loops = [];
+  for (let s = 0; s < 4; s++) loops.push(...fixLoop(`s${s}`, 1, 5));
+  const bench = { ...DEFAULT_PARAMS, source: 'benchmark', version: 'test', profiles: { ...DEFAULT_PARAMS.profiles, 'boucle-correction': { ...DEFAULT_PARAMS.profiles['boucle-correction'], pAvoid: 0.02 } } };
+  const so2 = assessSecondOpinion(analyze(loops, prices), bench);
+  assert.equal(so2.recommended, false);
+  assert.match(so2.profiles[0].reason, /coûterait plus/);
+  const res = analyze(loops, prices);
+  assert.match(renderReport(res, { secondOpinion: so2 }), /Probabilités issues du benchmark/);
 });
 
-test('rapport : étiquette « hypothèse non prouvée », lien Council absent par défaut', () => {
+test('rapport : verdict explicite, étiquettes, lien Council absent par défaut', () => {
   const calls = [];
   for (let s = 0; s < 4; s++) calls.push(...fixLoop(`s${s}`, 1, 5));
   const res = analyze(calls, prices);
   const so = assessSecondOpinion(res);
   const off = renderReport(res, { secondOpinion: so, waitlist: waitlistUrl({}) });
+  assert.match(off, /Oui, probablement, mais seulement pour : boucle de correction/);
   assert.match(off, /\[hypothèse non prouvée\]/);
-  assert.match(off, /Ce n'est pas prouvé/);
+  assert.match(off, /sont des \*\*hypothèses\*\*/);
+  assert.match(off, /ne recommande jamais : un débat/);
   assert.doesNotMatch(off, /Être prévenu/);
   const on = renderReport(res, { secondOpinion: so, waitlist: waitlistUrl({ ROUTIVA_COUNCIL_WAITLIST_URL: 'https://exemple.invalid/council' }) });
   assert.match(on, /Être prévenu .*https:\/\/exemple\.invalid\/council/);
+  const none = renderReport(analyze([call('q', 1, ['Read'])], prices), { secondOpinion: assessSecondOpinion(analyze([call('q', 1, ['Read'])], prices)) });
+  assert.match(none, /Non : n'ajoutez pas de seconde IA/);
+});
+
+test('paramètres du benchmark chargés depuis un fichier', async () => {
+  const { writeFileSync } = await import('node:fs');
+  const f = join(mkdtempSync(join(tmpdir(), 'rv-')), 'p.json');
+  writeFileSync(f, JSON.stringify({ source: 'benchmark', version: '2027-01-15', profiles: { 'boucle-correction': { pAvoid: 0.5 } } }));
+  const p = loadSecondOpinionParams(f);
+  assert.equal(p.source, 'benchmark');
+  assert.equal(p.profiles['boucle-correction'].pAvoid, 0.5);
+  assert.equal(p.profiles['boucle-correction'].reviewCalls, 1, 'les champs non fournis gardent leur valeur par défaut');
+  assert.equal(p.detection.minCycles, 3);
 });
 
 test('lien Council : seulement une URL https configurée', () => {

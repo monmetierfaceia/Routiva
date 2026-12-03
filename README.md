@@ -19,9 +19,9 @@ npx routiva-audit            # mesure automatiquement l'avant/après
 4. **Une configuration prête à coller par cause** (`--config`) : `settings.json` et sous-agent d'exploration pour Claude Code, profils pour Codex. Rien n'est appliqué à votre place.
 5. **La mesure avant/après.** Relancez l'outil 7 jours après avoir généré une configuration : il détecte si vous l'avez appliquée et compare les deux périodes.
 
-### Et la « seconde opinion » ?
+### Et une seconde IA ?
 
-Routiva repère les **boucles de correction** (le modèle modifie, lance les tests, re-modifie, plusieurs fois dans une même demande). Quand elles sont fréquentes et coûteuses, il suggère d'essayer une relecture du diff par un modèle d'une autre famille, suivie des tests. Une seule relecture, pas de débat. Ailleurs (exploration, échanges courts), il la déconseille. C'est étiqueté `[hypothèse non prouvée]` : seule la mesure avant/après (boucles par session) dira si ça a marché.
+Routiva découpe vos sessions en tâches et repère celles où une relecture par un second modèle aurait probablement valu son coût : surtout les **boucles de correction** (modifier, lancer les tests, re-modifier, plusieurs fois), et dans une moindre mesure les longs plans suivis d'une grosse implémentation ou les corrections que vous avez dû relancer. Pour tout le reste (lecture, modifications réussies du premier coup), il répond « non ». Le verdict est étiqueté `[hypothèse non prouvée]` : les probabilités utilisées sont des hypothèses tant que notre benchmark ne les a pas mesurées (`--second-opinion-params` charge des valeurs mesurées). Jamais de débat à plusieurs tours.
 
 ## Chaque chiffre dit ce qu'il est
 
@@ -47,6 +47,7 @@ Déclarez votre mode de paiement avec `--billing api|abonnement|inconnu` (par d�
 --out <fichier.md>       écrit aussi le rapport dans un fichier
 --json                   sortie JSON, chaque chiffre avec sa nature
 --prices <fichier.json>  remplace la grille tarifaire (format de src/prices.json)
+--second-opinion-params <fichier.json>  probabilités et seuils mesurés de la seconde opinion
 --claude-dir / --codex-dir   dossiers à analyser
 --share-anonymous-stats  envoie un signal anonyme (voir plus bas)
 --show-anonymous-stats   affiche ce signal sans l'envoyer

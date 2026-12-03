@@ -54,6 +54,8 @@ export function buildPayload(res, { version, env = process.env, id, home, billin
     reco_applied: Boolean(followUp && followUp.applied.length),
     days_since_config_bucket: followUp ? rangeBucket(followUp.days, [1, 7, 14, 30]) : null,
     second_opinion_recommended: Boolean(secondOpinion && secondOpinion.recommended),
+    second_opinion_profiles: secondOpinion ? secondOpinion.worthProfiles : [],
+    second_opinion_params_source: secondOpinion ? secondOpinion.paramsSource : null,
     review_tool_detected: Boolean(secondOpinion && secondOpinion.alreadyUsing),
     council_waitlist_shown: waitlistShown,
     report_delivered: true,

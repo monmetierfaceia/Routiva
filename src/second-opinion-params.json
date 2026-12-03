@@ -1,0 +1,52 @@
+{
+  "_comment": "Paramètres de la recommandation « seconde opinion ». Les probabilités sont des HYPOTHÈSES tant que 'source' vaut 'hypothese'. Le fil benchmark les remplace par des mesures (source 'benchmark', avec date et protocole) via --second-opinion-params <fichier.json>.",
+  "version": "2026-12-03",
+  "source": "hypothese",
+  "protocol": null,
+  "margin": 1.5,
+  "minTasks": 3,
+  "minShare": 0.05,
+  "detection": {
+    "minCycles": 3,
+    "planMinOutputTokens": 3000,
+    "planMinWrites": 5,
+    "relaunchMaxPromptChars": 120
+  },
+  "profiles": {
+    "boucle-correction": {
+      "label": "Boucle de correction (modifier, tester, re-modifier)",
+      "review": "Relecture du diff par un modèle d'une autre famille, puis relance des tests",
+      "pAvoid": 0.3,
+      "reviewCalls": 1,
+      "why": "Gains mesurés par la recherche quand la revue est suivie d'une vérification exécutable (tests), surtout sur du code."
+    },
+    "plan-couteux": {
+      "label": "Long plan suivi d'une grosse implémentation",
+      "review": "Relecture du plan par un modèle d'une autre famille avant d'implémenter",
+      "pAvoid": 0.15,
+      "reviewCalls": 1,
+      "why": "Une erreur de conception se paie sur toute l'implémentation ; preuve plus faible, pas de vérification exécutable du plan."
+    },
+    "relance-humaine": {
+      "label": "Correction relancée par vous juste après (message court)",
+      "review": "Relecture du résultat par un second modèle avant de vous le rendre",
+      "pAvoid": 0.15,
+      "reviewCalls": 1,
+      "why": "Signal indirect : une relance courte suggère un résultat insatisfaisant, sans le prouver."
+    },
+    "passe-unique": {
+      "label": "Modification réussie du premier coup",
+      "review": null,
+      "pAvoid": 0,
+      "reviewCalls": 1,
+      "why": "Rien à corriger : une revue ne ferait qu'ajouter du coût."
+    },
+    "lecture": {
+      "label": "Lecture, recherche, commandes sans modification, échange court",
+      "review": null,
+      "pAvoid": 0,
+      "reviewCalls": 1,
+      "why": "La recherche ne montre pas de gain des approches multi-modèles sur les tâches simples."
+    }
+  }
+}

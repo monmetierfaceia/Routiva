@@ -79,17 +79,29 @@ export function renderReport(res, opts = {}) {
   if (secondOpinion) {
     const so = secondOpinion;
     used.add('non_prouve');
-    out.push('## Seconde opinion : vaut-elle son coût ?', '');
+    const amount = (v) => (anySub ? `${pct(v, res.total.value)} de la consommation` : usd(v));
+    out.push('## Une seconde IA vaudrait-elle son coût ?', '');
     if (so.recommended) {
-      out.push(`**Probablement oui, sur vos boucles de correction.** ${tag('non_prouve')}`, '');
-      out.push(`- Constat : ${so.loops} demande(s) où le modèle a modifié le code, exécuté une commande puis re-modifié au moins 3 fois (${so.cycles} cycles au total). Ces reprises représentent ${pct(so.reworkValue, res.total.value)} de la valeur totale. ${tag('observe')}`);
-      out.push(`- Coût estimé d'une revue croisée à chaque boucle : environ ${anySub ? pct(so.reviewCost, res.total.value) + ' de la consommation' : usd(so.reviewCost)}, soit ${Math.round(so.reworkValue / Math.max(so.reviewCost, 1e-9))} fois moins que les reprises observées. ${tag('estime')}`);
-      out.push("- À essayer : quand une correction ne passe pas du premier coup, faire relire le diff par un modèle d'une autre famille (par exemple Codex qui relit Claude, ou l'inverse), puis relancer les tests. Une seule relecture, pas de débat : les études montrent qu'un débat à plusieurs tours ne fait pas mieux qu'un vote, alors qu'une revue suivie d'une vérification par les tests aide sur le code.");
-      out.push("- Ce n'est pas prouvé : rien ne dit qu'une revue aurait évité ces reprises. Relancez Routiva Audit une semaine après l'avoir essayé : il comparera le nombre de boucles par session avant et après.");
+      const names = so.profiles.filter((p) => p.worth).map((p) => p.label.toLowerCase());
+      out.push(`**Oui, probablement, mais seulement pour : ${names.join(' ; ')}.** Pour le reste, non. ${tag('non_prouve')}`, '');
     } else {
-      out.push(`**Probablement pas pour l'instant** : ${so.reason}. ${tag('non_prouve')}`);
+      out.push(`**Non : n'ajoutez pas de seconde IA pour l'instant.** Dans vos sessions, ${so.reason}. ${tag('non_prouve')}`, '');
     }
-    out.push(`- Inutile dans tous les cas pour l'exploration et les échanges courts (${pct(so.notWorthShare * res.total.value, res.total.value)} de votre valeur) : une seconde opinion y coûte sans rien apporter de mesurable.`);
+    out.push(table(['Type de tâche', 'Tâches', 'Part de la valeur', 'Reprises évitables', 'Coût des revues', 'Verdict'], so.profiles.map((p) => [
+      p.label,
+      int(p.tasks),
+      pct(p.value, res.total.value),
+      p.review ? `${amount(p.avoidable)} ${tag('observe')}` : '—',
+      p.review ? `${amount(p.reviewCost)} ${tag('estime')}` : '—',
+      p.worth ? `revue probablement rentable : ${p.review.charAt(0).toLowerCase()}${p.review.slice(1)}` : `pas de revue : ${p.reason.charAt(0).toLowerCase()}${p.reason.slice(1)}`,
+    ])));
+    out.push('');
+    out.push(`- Méthode : gain espéré = probabilité qu'une revue évite la reprise × reprises observées ; revue jugée rentable si ce gain dépasse ${String(so.margin ?? 1.5).replace('.', ',')} fois son coût, sur au moins 3 tâches.`);
+    out.push(so.paramsSource === 'benchmark'
+      ? `- Probabilités issues du benchmark Routiva (version ${so.paramsVersion}). Elles restent des moyennes : votre cas peut différer.`
+      : `- Les probabilités utilisées sont des **hypothèses** (version ${so.paramsVersion}), pas encore mesurées. Elles seront remplacées par les résultats de notre benchmark.`);
+    out.push("- Ce que Routiva ne recommande jamais : un débat à plusieurs tours entre IA. À calcul égal, il ne fait en général pas mieux qu'un vote ; ce qui aide, c'est une relecture par un modèle différent suivie d'une vérification (tests).");
+    if (so.recommended) out.push("- Pour savoir si ça marche : essayez sur les tâches indiquées, puis relancez Routiva Audit une semaine plus tard. Il comparera les boucles de correction par session avant et après.");
     if (so.alreadyUsing) out.push('- Un outil de revue multi-modèles apparaît déjà dans vos sessions.');
     if (waitlist && so.recommended) out.push('', `Être prévenu si Routiva mesure aussi l'effet de vos revues multi-modèles : ${waitlist}`);
     out.push('');

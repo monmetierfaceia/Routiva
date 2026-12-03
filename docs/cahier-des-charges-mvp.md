@@ -80,16 +80,33 @@ Cas à couvrir ensuite : crédits prépayés (même calcul que l'API, solde non 
 3. Mesure constatée après 1 à 2 semaines, normalisée par type de travail (valeur par appel d'édition avant/après, etc.).
 4. Indicateurs de qualité observables sans lire le contenu : nombre d'appels par session pour une tâche, taux de reprises (mêmes fichiers réédités), sessions abandonnées. À valider : ce ne sont que des indices.
 
-### 4.5 Seconde opinion : quand une revue par un second modèle vaut probablement son coût
+### 4.5 Seconde opinion : quand une seconde IA vaut probablement son coût, et quand non
 
-Fondement (étude Council du 03/12/2026) : à calcul égal, le débat entre IA ne fait en général pas mieux qu'un vote ; les gains mesurés viennent d'une revue par un modèle différent **suivie d'une vérification exécutable** (tests), surtout sur du code. Routiva ne recommande donc qu'une relecture unique du diff par un modèle d'une autre famille, jamais un débat multi-tours.
+Fondement (étude Council du 03/12/2026) : à calcul égal, le débat entre IA ne fait en général pas mieux qu'un vote ; les gains mesurés viennent d'une revue par un modèle différent **suivie d'une vérification exécutable** (tests), surtout sur du code. Routiva ne recommande donc qu'une relecture unique par un modèle d'une autre famille, jamais un débat multi-tours. « Ne pas ajouter de seconde IA » est une sortie normale, affichée comme telle.
 
-- **Signal observé** (métadonnées seulement) : boucle de correction = dans une même demande humaine, au moins 3 cycles « modifier → exécuter une commande → re-modifier ».
-- **Recommandée si** : au moins 3 boucles sur la période, reprises ≥ 5 % de la valeur totale, et reprises ≥ 3 fois le coût estimé des revues (une revue ≈ l'appel médian de la boucle). Seuils exposés dans `SO_THRESHOLDS`, à calibrer sur de vrais journaux.
-- **Déconseillée** : exploration et échanges courts (part de la valeur affichée), et tant que les seuils ne sont pas atteints (raison affichée).
-- **Étiquette** : `hypothèse non prouvée`. Rien dans les journaux ne prouve qu'une revue aurait évité les reprises.
-- **Preuve** : si la recommandation est faite lors d'un `--config`, l'audit suivant détecte l'adoption (un outil de revue multi-modèles connu, par exemple `mcp__pal__…`, apparaît dans les sessions) et compare les **boucles de correction par session** avant/après (constaté).
-- **Liste d'attente Council** : lien affiché uniquement si `ROUTIVA_COUNCIL_WAITLIST_URL` (https) est défini **et** qu'une seconde opinion est recommandée. Vide par défaut, rien de public. Le signal anonyme indique si le lien a été affiché ; les clics se comptent sur la page de destination. Un clic n'est jamais une utilisation qualifiée.
+**1. Découpage en tâches.** Une tâche = une demande humaine dans une session (champ `turn` des appels normalisés). Uniquement des métadonnées : outils appelés et leur ordre, compteurs de tokens, longueur du message suivant.
+
+**2. Profils de tâche** (le premier qui s'applique) :
+
+| Profil | Détection | Revue envisagée | Valeur « évitable » observée |
+|---|---|---|---|
+| Lecture | aucune modification de fichier | aucune | — |
+| Boucle de correction | ≥ 3 cycles « modifier → exécuter une commande → re-modifier » | relecture du diff par un autre modèle, puis tests | appels à partir de la première reprise |
+| Plan coûteux | réponse sans outil ≥ 3 000 tokens avant la première modification, puis ≥ 5 modifications | relecture du plan avant d'implémenter | implémentation qui suit le plan |
+| Relance humaine | modifications, puis message suivant court (≤ 120 caractères) suivi de nouvelles modifications | relecture du résultat avant de le rendre | tâche de relance |
+| Passe unique | modifications sans reprise | aucune | — |
+
+Limites connues : une relance courte peut être « continue » plutôt qu'une correction (d'où une probabilité basse) ; les commandes ne sont pas toutes des tests ; Codex applique parfois ses modifications par une commande shell, ce qui masque des cycles.
+
+**3. Rentabilité, par profil.** Gain espéré = probabilité qu'une revue évite la reprise (`pAvoid`) × valeur évitable observée. Coût d'une revue ≈ `reviewCalls` × appel médian de la tâche (même contexte). Revue jugée **probablement rentable** si, sur au moins 3 tâches, les reprises pèsent ≥ 5 % de la valeur totale et le gain espéré ≥ 1,5 × le coût. Sinon : « pas de revue », avec la raison.
+
+**4. Étiquetage.** Reprises = observé ; coût des revues = estimé ; verdict = hypothèse non prouvée. Le rapport précise si les probabilités sont des hypothèses par défaut ou des mesures du benchmark.
+
+**5. Branchement du benchmark.** Tous les seuils et probabilités sont dans `src/second-opinion-params.json` (`source: "hypothese"` aujourd'hui, `pAvoid` de 0,30 pour les boucles et 0,15 pour plans et relances). Le fil benchmark produit un fichier de même format avec `source: "benchmark"`, `version`, `protocol` et ses `pAvoid` / `reviewCalls` mesurés par profil ; il se charge avec `--second-opinion-params`, puis devient la valeur par défaut dans une version suivante. Un `pAvoid` mesuré proche de 0 fait passer le profil en « pas de revue » sans changer le code.
+
+**6. Preuve après coup.** Si la revue est recommandée lors d'un `--config`, l'audit suivant détecte l'adoption (outil de revue multi-modèles connu, par exemple `mcp__pal__…`) et compare les **boucles de correction par session** avant/après (constaté). Mesure de quantité de reprises, pas de qualité : la qualité réelle relève du benchmark.
+
+**7. Liste d'attente Council** : lien affiché uniquement si `ROUTIVA_COUNCIL_WAITLIST_URL` (https) est défini **et** qu'une revue est jugée rentable pour au moins un profil. Vide par défaut, rien de public. Le signal anonyme indique si le lien a été affiché et quels profils ont été jugés rentables ; les clics se comptent sur la page de destination. Un clic n'est jamais une utilisation qualifiée.
 
 ## 5. Architecture
 

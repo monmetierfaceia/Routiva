@@ -11,7 +11,7 @@ import { renderReport } from './report.js';
 import { buildConfigs, writeConfigs } from './config-gen.js';
 import { buildPayload, sendPayload } from './telemetry.js';
 import { comparePlans } from './plans.js';
-import { assessSecondOpinion, waitlistUrl, REVIEW_TOOL_PATTERN } from './second-opinion.js';
+import { assessSecondOpinion, loadSecondOpinionParams, waitlistUrl, REVIEW_TOOL_PATTERN } from './second-opinion.js';
 import { loadState, recordConfig, lastConfig, detectApplied, daysBetween } from './state.js';
 
 export const VERSION = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
@@ -31,6 +31,7 @@ Usage : npx routiva-audit [options]
   --out <fichier.md>       Écrit aussi le rapport dans un fichier
   --json                   Sortie JSON (chaque chiffre avec sa nature)
   --prices <fichier.json>  Remplace la grille tarifaire (format de src/prices.json)
+  --second-opinion-params <fichier.json>  Paramètres mesurés de la seconde opinion (format de src/second-opinion-params.json)
   --claude-dir <dossier>   Dossier Claude Code (défaut : $CLAUDE_CONFIG_DIR, ~/.claude, ~/.config/claude)
   --codex-dir <dossier>    Dossier Codex (défaut : $CODEX_HOME ou ~/.codex)
   --share-anonymous-stats  Envoie un signal anonyme (tranches, aucune donnée de session)
@@ -73,6 +74,7 @@ export async function run(argv, { env = process.env, stdout = process.stdout, st
       out: { type: 'string' },
       json: { type: 'boolean', default: false },
       prices: { type: 'string' },
+      'second-opinion-params': { type: 'string' },
       'claude-dir': { type: 'string' },
       'codex-dir': { type: 'string' },
       'share-anonymous-stats': { type: 'boolean', default: env.ROUTIVA_TELEMETRY === '1' },
@@ -104,7 +106,7 @@ export async function run(argv, { env = process.env, stdout = process.stdout, st
   const res = analyze(calls, prices);
   const diagnostics = diagnose(res);
   const plans = comparePlans(res, prices);
-  const secondOpinion = assessSecondOpinion(res);
+  const secondOpinion = assessSecondOpinion(res, loadSecondOpinionParams(values['second-opinion-params']));
   const waitlist = waitlistUrl(env);
   const configs = buildConfigs(res);
 
