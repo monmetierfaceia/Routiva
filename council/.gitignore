@@ -1,4 +1,1 @@
-results/cache/
-results/*.jsonl
-results/*.md
-!results/README.md
+results/
