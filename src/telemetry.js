@@ -1,0 +1,81 @@
+// Télémétrie anonyme, désactivée par défaut (opt-in explicite).
+// Envoie UNIQUEMENT des valeurs agrégées en tranches : jamais de nom de projet,
+// de chemin, de contenu de prompt, ni de montant exact.
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { homedir, platform } from 'node:os';
+import { randomUUID } from 'node:crypto';
+
+export function rangeBucket(n, edges) {
+  for (let i = 0; i < edges.length; i++) if (n < edges[i]) return i === 0 ? `<${edges[0]}` : `${edges[i - 1]}-${edges[i]}`;
+  return `${edges[edges.length - 1]}+`;
+}
+
+export function installId(dir = join(homedir(), '.routiva')) {
+  const file = join(dir, 'install-id');
+  try {
+    return readFileSync(file, 'utf8').trim();
+  } catch {
+    const id = randomUUID();
+    try {
+      mkdirSync(dir, { recursive: true });
+      writeFileSync(file, id + '\n');
+    } catch {
+      // pas d'écriture possible : identifiant éphémère
+    }
+    return id;
+  }
+}
+
+// Usage interne : jamais compté comme utilisation qualifiée.
+export function isInternal(env = process.env) {
+  return env.ROUTIVA_INTERNAL === '1' || Boolean(env.CI) || Boolean(env.GITHUB_ACTIONS);
+}
+
+export function buildPayload(res, { version, env = process.env, id, home, billing = {}, diagnostics = [], configWritten = false, compared = false, followUp = null } = {}) {
+  const savingPct = res.total.value > 0 ? Math.round((res.total.saving / res.total.value) * 100) : 0;
+  return {
+    schema: 1,
+    event: 'audit_completed',
+    install_id: id || installId(home ? join(home, '.routiva') : undefined),
+    version,
+    os: platform(),
+    sources: res.bySource.map((s) => s.key),
+    billing_modes: [...new Set(res.bySource.map((s) => billing[s.key] || 'inconnu'))],
+    calls_bucket: rangeBucket(res.callCount, [20, 100, 500, 2000, 10000]),
+    sessions_bucket: rangeBucket(res.sessionCount, [5, 20, 100, 500]),
+    api_value_bucket_usd: rangeBucket(res.total.value, [1, 10, 50, 200, 1000]),
+    saving_pct_bucket: rangeBucket(savingPct, [10, 25, 50, 75]),
+    diagnostics: diagnostics.map((d) => d.id),
+    config_written: configWritten,
+    compare_run: compared,
+    // Critère d'arrêt : part des utilisateurs qui appliquent une recommandation (détectée dans
+    // leurs fichiers de configuration) et délai depuis la configuration générée.
+    reco_applied: Boolean(followUp && followUp.applied.length),
+    days_since_config_bucket: followUp ? rangeBucket(followUp.days, [1, 7, 14, 30]) : null,
+    report_delivered: true,
+    meets_min_calls: res.meetsMinCalls,
+    internal: isInternal(env),
+  };
+}
+
+export async function sendPayload(payload, { env = process.env, fetchImpl = globalThis.fetch } = {}) {
+  const url = env.ROUTIVA_TELEMETRY_URL;
+  if (!url) return { sent: false, reason: "aucun point de collecte configuré (ROUTIVA_TELEMETRY_URL)" };
+  const headers = { 'content-type': 'application/json', prefer: 'return=minimal' };
+  // Clé publique (« publishable ») du point de collecte, fournie par variable d'environnement.
+  if (env.ROUTIVA_TELEMETRY_KEY) {
+    headers.apikey = env.ROUTIVA_TELEMETRY_KEY;
+    headers.authorization = `Bearer ${env.ROUTIVA_TELEMETRY_KEY}`;
+  }
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 4000);
+  try {
+    const r = await fetchImpl(url, { method: 'POST', headers, body: JSON.stringify(payload), signal: ctrl.signal });
+    return { sent: r.ok, reason: r.ok ? 'ok' : `HTTP ${r.status}` };
+  } catch (err) {
+    return { sent: false, reason: err.name === 'AbortError' ? 'délai dépassé' : err.message };
+  } finally {
+    clearTimeout(timer);
+  }
+}
