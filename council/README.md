@@ -24,13 +24,15 @@ Les résultats bruts vont dans `results/` (non versionné) ; les réponses des m
 
 | Fournisseur | Variable | Où la créer | Offre gratuite (à revérifier au moment du test) |
 |---|---|---|---|
-| Groq | `GROQ_API_KEY` | console.groq.com → API Keys | Selon une page tierce relevée le 23/11/2026 : 30 req/min, 1 000 req/jour, 200 000 tokens/jour par modèle (ex. `openai/gpt-oss-120b`). La page de limites de votre compte fait foi |
+| Groq | `GROQ_API_KEY` | console.groq.com → API Keys | Constaté le 03/12/2026 sur `openai/gpt-oss-120b` (en-têtes de réponse) : 1 000 req/jour, 8 000 tokens/min. Page tierce : 200 000 tokens/jour |
 | Google Gemini | `GEMINI_API_KEY` | aistudio.google.com → Get API key | Modèles Flash et Flash-Lite gratuits ; limites visibles seulement dans AI Studio. **Sur l'offre gratuite, Google peut utiliser les contenus envoyés pour améliorer ses produits** (sans conséquence ici : les tâches sont synthétiques) |
 | OpenRouter (optionnel) | `OPENROUTER_API_KEY` | openrouter.ai → Keys | Modèles `:free` : 20 req/min et **50 req/jour** sans achat de crédits, 1 000 req/jour après 10 $ de crédits (dépense : non engagée) |
 
 **Ne jamais coller une clé dans le chat, un fichier versionné ou un message.** Deux façons sûres :
 
 1. **Pour que Claude lance le benchmark dans le cloud** : Paramètres du projet → Environnement cloud → roue dentée de l'environnement → Variables d'environnement : ajouter `GROQ_API_KEY` et `GEMINI_API_KEY`. Une nouvelle session les prend en compte. L'hôte `api.groq.com` doit aussi être autorisé dans « Accès réseau » (Claude le demandera via une fenêtre d'approbation).
+Dans l'environnement cloud, Node ne passe par le proxy réseau que si `NODE_USE_ENV_PROXY=1` est défini (Node ≥ 22.21).
+
 2. **Sur votre machine** : `export GROQ_API_KEY=…` dans le terminal, puis les commandes ci-dessus.
 
 ## Quota et durée du pilote (estimé)
