@@ -12,15 +12,41 @@ import { buildConfigs, writeConfigs } from './config-gen.js';
 import { buildPayload, sendPayload } from './telemetry.js';
 import { comparePlans } from './plans.js';
 import { assessSecondOpinion, loadSecondOpinionParams, waitlistUrl, REVIEW_TOOL_PATTERN } from './second-opinion.js';
+import { detectLang } from './i18n.js';
 import { loadState, recordConfig, lastConfig, detectApplied, daysBetween } from './state.js';
 
 export const VERSION = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8')).version;
 
-const HELP = `routiva-audit v${VERSION}
+const HELP = {
+  en: `routiva-audit v${VERSION}
+100% local diagnosis of your Claude Code and Codex sessions: where your AI budget goes,
+why, what to change, and the real effect of the change. Metadata only.
+
+Usage: npx github:monmetierfaceia/Routiva [options]
+
+  --since <duration>       Period: 7d, 30d, 12w, all (default: 30d)
+  --source <id>            claude-code, codex or all (default: all)
+  --billing <mode>         How you pay: api, subscription or unknown (default: unknown)
+                           Per tool: --billing claude-code=subscription,codex=api
+  --config <folder>        Writes ready-to-paste routing configuration
+  --compare-at <date>      Before/after measurement around a change made on that date (YYYY-MM-DD)
+  --out <file.md>          Also writes the report to a file
+  --json                   JSON output (every figure with its nature)
+  --lang <en|fr>           Report language (default: detected from your system, otherwise English)
+  --prices <file.json>     Replaces the price list (format of src/prices.json)
+  --second-opinion-params <file.json>  Measured second-opinion parameters (format of src/second-opinion-params.json)
+  --claude-dir <folder>    Claude Code folder (default: $CLAUDE_CONFIG_DIR, ~/.claude, ~/.config/claude)
+  --codex-dir <folder>     Codex folder (default: $CODEX_HOME or ~/.codex)
+  --share-anonymous-stats  Sends an anonymous signal (ranges only, no session data)
+  --show-anonymous-stats   Shows that signal without sending it
+  --forget                 Deletes Routiva's local data (~/.routiva) and exits
+  -h, --help | -v, --version
+`,
+  fr: `routiva-audit v${VERSION}
 Diagnostic 100 % local de vos sessions Claude Code et Codex : où part votre budget IA,
 pourquoi, quoi changer, et l'effet réel du changement. Métadonnées seulement.
 
-Usage : npx routiva-audit [options]
+Usage : npx github:monmetierfaceia/Routiva [options]
 
   --since <durée>          Période : 7d, 30d, 12w, all (défaut : 30d)
   --source <id>            claude-code, codex ou all (défaut : all)
@@ -30,6 +56,7 @@ Usage : npx routiva-audit [options]
   --compare-at <date>      Mesure avant/après un changement fait à cette date (AAAA-MM-JJ)
   --out <fichier.md>       Écrit aussi le rapport dans un fichier
   --json                   Sortie JSON (chaque chiffre avec sa nature)
+  --lang <en|fr>           Langue du rapport (défaut : celle du système, sinon anglais)
   --prices <fichier.json>  Remplace la grille tarifaire (format de src/prices.json)
   --second-opinion-params <fichier.json>  Paramètres mesurés de la seconde opinion (format de src/second-opinion-params.json)
   --claude-dir <dossier>   Dossier Claude Code (défaut : $CLAUDE_CONFIG_DIR, ~/.claude, ~/.config/claude)
@@ -38,12 +65,38 @@ Usage : npx routiva-audit [options]
   --show-anonymous-stats   Affiche ce signal sans l'envoyer
   --forget                 Supprime les données locales de Routiva (~/.routiva) et quitte
   -h, --help | -v, --version
-`;
+`,
+};
+
+const MSG = {
+  en: {
+    forgot: (d) => `Routiva local data deleted (${d}).\n`,
+    badSource: (v, ids) => `invalid --source: "${v}" (${ids} or all)`,
+    written: (f) => `Report written to ${f}\n`,
+    noLogs: (d) => `No logs found. Folders searched: ${d}\n`,
+    config: (d, readme) => `Routing configuration written to ${d} (read ${readme} before applying it).\nRun routiva-audit again in 7 days: it will measure the real effect of the change.\n`,
+    signal: 'Anonymous signal:',
+    sent: 'Thanks: anonymous signal sent.\n',
+    notSent: (r) => `Anonymous signal not sent (${r}).\n`,
+    hint: '\nUseful? --share-anonymous-stats sends us an anonymous signal (no session data). --show-anonymous-stats shows it first.\n',
+  },
+  fr: {
+    forgot: (d) => `Données locales de Routiva supprimées (${d}).\n`,
+    badSource: (v, ids) => `--source invalide : « ${v} » (${ids} ou all)`,
+    written: (f) => `Rapport écrit dans ${f}\n`,
+    noLogs: (d) => `Aucun journal trouvé. Dossiers cherchés : ${d}\n`,
+    config: (d, readme) => `Configuration de routage écrite dans ${d} (lire ${readme} avant de l'appliquer).\nRelancez routiva-audit dans 7 jours : il mesurera l'effet réel du changement.\n`,
+    signal: 'Signal anonyme :',
+    sent: 'Merci : signal anonyme envoyé.\n',
+    notSent: (r) => `Signal anonyme non envoyé (${r}).\n`,
+    hint: '\nUtile ? --share-anonymous-stats nous envoie un signal anonyme (aucune donnée de session). --show-anonymous-stats le montre d’abord.\n',
+  },
+};
 
 export function parseSince(value, now = Date.now()) {
   if (!value || value === 'all') return 0;
   const m = /^(\d+)([hdw])$/.exec(value);
-  if (!m) throw new Error(`--since invalide : « ${value} » (exemples : 7d, 30d, 12w, all)`);
+  if (!m) throw new Error(`invalid --since: "${value}" (examples: 7d, 30d, 12w, all)`);
   return now - Number(m[1]) * { h: 3600e3, d: 86400e3, w: 7 * 86400e3 }[m[2]];
 }
 
@@ -82,6 +135,7 @@ export async function run(argv, { env = process.env, stdout = process.stdout, st
       'compare-at': { type: 'string' },
       out: { type: 'string' },
       json: { type: 'boolean', default: false },
+      lang: { type: 'string' },
       prices: { type: 'string' },
       'second-opinion-params': { type: 'string' },
       'claude-dir': { type: 'string' },
@@ -93,17 +147,19 @@ export async function run(argv, { env = process.env, stdout = process.stdout, st
       version: { type: 'boolean', short: 'v', default: false },
     },
   });
-  if (values.help) return stdout.write(HELP), 0;
+  const lang = detectLang(env, values.lang);
+  const M = MSG[lang];
+  if (values.help) return stdout.write(HELP[lang]), 0;
   if (values.version) return stdout.write(VERSION + '\n'), 0;
   if (values.forget) {
     rmSync(join(home, '.routiva'), { recursive: true, force: true });
-    stdout.write(`Données locales de Routiva supprimées (${join(home, '.routiva')}).\n`);
+    stdout.write(M.forgot(join(home, '.routiva')));
     return 0;
   }
 
   const ids = ADAPTERS.map((a) => a.id);
   const sources = values.source === 'all' ? ids : [values.source];
-  if (!sources.every((s) => ids.includes(s))) throw new Error(`--source invalide : « ${values.source} » (${ids.join(', ')} ou all)`);
+  if (!sources.every((s) => ids.includes(s))) throw new Error(M.badSource(values.source, ids.join(', ')));
   const billing = parseBilling(values.billing, ids);
   const dirsBySource = Object.fromEntries(ADAPTERS.map((a) => [a.id, a.defaultDirs(env)]));
   if (values['claude-dir']) dirsBySource['claude-code'] = [values['claude-dir']];
@@ -113,11 +169,11 @@ export async function run(argv, { env = process.env, stdout = process.stdout, st
   const sinceMs = values['compare-at'] && values.since === '30d' ? 0 : parseSince(values.since);
   const { calls, files } = await collectCalls({ sources, dirsBySource, sinceMs });
   const res = analyze(calls, prices);
-  const diagnostics = diagnose(res);
-  const plans = comparePlans(res, prices);
-  const secondOpinion = assessSecondOpinion(res, loadSecondOpinionParams(values['second-opinion-params']));
+  const diagnostics = diagnose(res, { lang });
+  const plans = comparePlans(res, prices, { lang });
+  const secondOpinion = assessSecondOpinion(res, loadSecondOpinionParams(values['second-opinion-params']), { lang });
   const waitlist = waitlistUrl(env);
-  const configs = buildConfigs(res);
+  const configs = buildConfigs(res, { lang });
 
   // Suivi : si une configuration a été générée lors d'un audit précédent, on vérifie si elle
   // a été appliquée et on mesure l'avant/après automatiquement (à partir de J+7).
@@ -134,32 +190,32 @@ export async function run(argv, { env = process.env, stdout = process.stdout, st
 
   if (values.json) {
     const { calls: _omit, ...summary } = res;
-    stdout.write(JSON.stringify({ version: VERSION, filesScanned: files, billing, pricesChecked: prices.checked, natures: { value: Object.fromEntries(Object.entries(billing).map(([k, v]) => [k, v === 'abonnement' ? 'abonnement' : 'estime'])), simulated: 'simule', comparison: 'constate', counts: 'observe', plansApiMonthly: 'estime' }, ...summary, diagnostics, plans, secondOpinion, followUp, comparison, configs }, null, 2) + '\n');
+    stdout.write(JSON.stringify({ version: VERSION, lang, filesScanned: files, billing, pricesChecked: prices.checked, natures: { value: Object.fromEntries(Object.entries(billing).map(([k, v]) => [k, v === 'abonnement' ? 'abonnement' : 'estime'])), simulated: 'simule', comparison: 'constate', counts: 'observe', plansApiMonthly: 'estime' }, ...summary, diagnostics, plans, secondOpinion, followUp, comparison, configs }, null, 2) + '\n');
   } else {
-    const report = renderReport(res, { version: VERSION, billing, diagnostics, comparison, plans, prices, followUp, secondOpinion, waitlist });
+    const report = renderReport(res, { version: VERSION, billing, diagnostics, comparison, plans, prices, followUp, secondOpinion, waitlist, lang });
     stdout.write(report + '\n');
     if (values.out) {
       writeFileSync(resolve(values.out), report + '\n');
-      stderr.write(`Rapport écrit dans ${resolve(values.out)}\n`);
+      stderr.write(M.written(resolve(values.out)));
     }
-    if (files === 0) stderr.write(`Aucun journal trouvé. Dossiers cherchés : ${Object.values(dirsBySource).flat().join(', ')}\n`);
+    if (files === 0) stderr.write(M.noLogs(Object.values(dirsBySource).flat().join(', ')));
   }
   const configWritten = Boolean(values.config && configs.length);
   if (configWritten) {
-    writeConfigs(resolve(values.config), configs);
+    writeConfigs(resolve(values.config), configs, { lang });
     recordConfig(home, { at: now, recommendations: [...configs.map((c) => c.recommendation), ...(secondOpinion.recommended ? ['second-opinion'] : [])] });
-    stderr.write(`Configuration de routage écrite dans ${resolve(values.config)} (lire LISEZMOI.md avant de l'appliquer).\nRelancez routiva-audit dans 7 jours : il mesurera l'effet réel du changement.\n`);
+    stderr.write(M.config(resolve(values.config), lang === 'fr' ? 'LISEZMOI.md' : 'README.md'));
   }
 
   if (res.callCount > 0 && (values['share-anonymous-stats'] || values['show-anonymous-stats'])) {
     const payload = buildPayload(res, { version: VERSION, env, billing, diagnostics, configWritten, compared: Boolean(comparison), comparison, followUp, secondOpinion, waitlistShown: Boolean(waitlist && secondOpinion.recommended), home });
-    if (values['show-anonymous-stats']) stderr.write(`Signal anonyme :\n${JSON.stringify(payload, null, 2)}\n`);
+    if (values['show-anonymous-stats']) stderr.write(`${M.signal}\n${JSON.stringify(payload, null, 2)}\n`);
     if (values['share-anonymous-stats']) {
       const r = await sendPayload(payload, { env, fetchImpl });
-      stderr.write(r.sent ? 'Merci : signal anonyme envoyé.\n' : `Signal anonyme non envoyé (${r.reason}).\n`);
+      stderr.write(r.sent ? M.sent : M.notSent(r.reason));
     }
   } else if (res.callCount > 0 && !values.json) {
-    stderr.write('\nUtile ? --share-anonymous-stats nous envoie un signal anonyme (aucune donnée de session). --show-anonymous-stats le montre d’abord.\n');
+    stderr.write(M.hint);
   }
   return 0;
 }

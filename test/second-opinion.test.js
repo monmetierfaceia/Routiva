@@ -8,6 +8,8 @@ import { analyze } from '../src/analyze.js';
 import { buildTasks, profileOf, assessSecondOpinion, waitlistUrl, DEFAULT_PARAMS, loadSecondOpinionParams } from '../src/second-opinion.js';
 import { renderReport } from '../src/report.js';
 
+const FR = { lang: 'fr' };
+
 const prices = loadPrices();
 let t = 0;
 const call = (sessionId, turn, tools, o = {}) => ({
@@ -59,27 +61,27 @@ test('« ne pas le faire » : sans boucles, ou si le benchmark mesure un gain nu
   const loops = [];
   for (let s = 0; s < 4; s++) loops.push(...fixLoop(`s${s}`, 1, 5));
   const bench = { ...DEFAULT_PARAMS, source: 'benchmark', version: 'test', profiles: { ...DEFAULT_PARAMS.profiles, 'boucle-correction': { ...DEFAULT_PARAMS.profiles['boucle-correction'], pAvoid: 0.02 } } };
-  const so2 = assessSecondOpinion(analyze(loops, prices), bench);
+  const so2 = assessSecondOpinion(analyze(loops, prices), bench, FR);
   assert.equal(so2.recommended, false);
   assert.match(so2.profiles[0].reason, /coûterait plus/);
   const res = analyze(loops, prices);
-  assert.match(renderReport(res, { secondOpinion: so2 }), /Probabilités issues du benchmark/);
+  assert.match(renderReport(res, { secondOpinion: so2, lang: 'fr' }), /Probabilités issues du benchmark/);
 });
 
 test('rapport : verdict explicite, étiquettes, lien Council absent par défaut', () => {
   const calls = [];
   for (let s = 0; s < 4; s++) calls.push(...fixLoop(`s${s}`, 1, 5));
   const res = analyze(calls, prices);
-  const so = assessSecondOpinion(res);
-  const off = renderReport(res, { secondOpinion: so, waitlist: waitlistUrl({}) });
+  const so = assessSecondOpinion(res, undefined, FR);
+  const off = renderReport(res, { secondOpinion: so, waitlist: waitlistUrl({}), lang: 'fr' });
   assert.match(off, /Oui, probablement, mais seulement pour : boucle de correction/);
   assert.match(off, /\[hypothèse non prouvée\]/);
   assert.match(off, /sont des \*\*hypothèses\*\*/);
   assert.match(off, /ne recommande jamais : un débat/);
   assert.doesNotMatch(off, /Être prévenu/);
-  const on = renderReport(res, { secondOpinion: so, waitlist: waitlistUrl({ ROUTIVA_COUNCIL_WAITLIST_URL: 'https://exemple.invalid/council' }) });
+  const on = renderReport(res, { secondOpinion: so, waitlist: waitlistUrl({ ROUTIVA_COUNCIL_WAITLIST_URL: 'https://exemple.invalid/council' }), lang: 'fr' });
   assert.match(on, /Être prévenu .*https:\/\/exemple\.invalid\/council/);
-  const none = renderReport(analyze([call('q', 1, ['Read'])], prices), { secondOpinion: assessSecondOpinion(analyze([call('q', 1, ['Read'])], prices)) });
+  const none = renderReport(analyze([call('q', 1, ['Read'])], prices), { secondOpinion: assessSecondOpinion(analyze([call('q', 1, ['Read'])], prices), undefined, FR), lang: 'fr' });
   assert.match(none, /Non : n'ajoutez pas de seconde IA/);
 });
 
@@ -115,7 +117,7 @@ test('adoption détectée : outil de revue multi-modèles vu après la recommand
   writeFileSync(join(home, '.routiva/state.json'), JSON.stringify({ configs: [{ at: '2026-11-10T00:00:00Z', recommendations: ['second-opinion'] }] }));
   const out = { text: '', write(x) { this.text += x; return true; } };
   const err = { text: '', write(x) { this.text += x; return true; } };
-  await run(['--claude-dir', logs, '--codex-dir', '/nexiste', '--since', 'all', '--show-anonymous-stats'], { stdout: out, stderr: err, env: {}, home, now: '2026-12-01T00:00:00Z' });
+  await run(['--claude-dir', logs, '--codex-dir', '/nexiste', '--since', 'all', '--lang', 'fr', '--show-anonymous-stats'], { stdout: out, stderr: err, env: {}, home, now: '2026-12-01T00:00:00Z' });
   assert.match(out.text, /Recommandations appliquées détectées : second-opinion/);
   assert.match(out.text, /Boucles de correction par session/);
   assert.match(err.text, /"reco_applied": true/);

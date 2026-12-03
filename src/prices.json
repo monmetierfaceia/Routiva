@@ -300,7 +300,8 @@
         "provider": "anthropic",
         "usd": 20,
         "usage": "limité (≈ 5 h glissantes, quota non publié en tokens)",
-        "verified": false
+        "verified": false,
+        "usageEn": "limited (≈ 5-hour rolling window, quota not published in tokens)"
       },
       {
         "id": "claude-max-5x",
@@ -308,7 +309,8 @@
         "provider": "anthropic",
         "usd": 100,
         "usage": "≈ 5 × Pro",
-        "verified": false
+        "verified": false,
+        "usageEn": "≈ 5 × Pro"
       },
       {
         "id": "claude-max-20x",
@@ -316,7 +318,8 @@
         "provider": "anthropic",
         "usd": 200,
         "usage": "≈ 20 × Pro",
-        "verified": false
+        "verified": false,
+        "usageEn": "≈ 20 × Pro"
       },
       {
         "id": "chatgpt-plus",
@@ -324,7 +327,8 @@
         "provider": "openai",
         "usd": 20,
         "usage": "limité (fenêtres de 5 h, non fixes)",
-        "verified": false
+        "verified": false,
+        "usageEn": "limited (5-hour windows, not fixed)"
       },
       {
         "id": "chatgpt-pro-100",
@@ -332,7 +336,8 @@
         "provider": "openai",
         "usd": 100,
         "usage": "≈ 5 × Plus pour Codex",
-        "verified": true
+        "verified": true,
+        "usageEn": "≈ 5 × Plus for Codex"
       },
       {
         "id": "chatgpt-pro-200",
@@ -340,7 +345,8 @@
         "provider": "openai",
         "usd": 200,
         "usage": "le plus élevé",
-        "verified": false
+        "verified": false,
+        "usageEn": "the highest"
       }
     ]
   },

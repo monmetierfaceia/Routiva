@@ -31,6 +31,8 @@ export const NATURES = {
 };
 
 export const BILLING_MODES = ['api', 'abonnement', 'inconnu'];
+// Noms anglais acceptés : subscription = abonnement, unknown = inconnu.
+const BILLING_ALIASES = { subscription: 'abonnement', sub: 'abonnement', unknown: 'inconnu' };
 
 // "--billing api" ou "--billing claude-code=abonnement,codex=api"
 export function parseBilling(value, sources) {
@@ -38,8 +40,9 @@ export function parseBilling(value, sources) {
   if (!value) return res;
   for (const part of value.split(',')) {
     const [a, b] = part.split('=').map((x) => x.trim());
-    const mode = b === undefined ? a : b;
-    if (!BILLING_MODES.includes(mode)) throw new Error(`--billing invalide : « ${mode} » (api, abonnement ou inconnu)`);
+    const raw = b === undefined ? a : b;
+    const mode = BILLING_ALIASES[raw] || raw;
+    if (!BILLING_MODES.includes(mode)) throw new Error(`invalid --billing: "${raw}" (api, subscription or unknown)`);
     if (b === undefined) for (const s of sources) res[s] = mode;
     else res[a] = mode;
   }

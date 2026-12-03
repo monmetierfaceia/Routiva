@@ -1,110 +1,114 @@
 # Routiva Audit
 
-**Vous utilisez Claude Code ou Codex ? Routiva vous dit ce qu'il faut changer pour consommer moins, puis mesure si ça a marché.**
+*[Version française](README.fr.md)*
 
-- 🔒 **Rien ne quitte votre ordinateur.** L'analyse se fait en local, sur des métadonnées (modèle, compteurs de tokens, noms d'outils, horaires). Le texte de vos conversations et votre code ne sont ni conservés, ni analysés, ni envoyés. Aucune connexion réseau par défaut, aucune dépendance npm.
-- ⏱️ **Une commande, sans compte ni installation durable** (Node.js 18.17 ou plus récent, Windows, macOS ou Linux) :
+**Using Claude Code or Codex? Routiva tells you what to change to use less, then measures whether it worked.**
+
+- 🔒 **Nothing leaves your computer.** The analysis runs locally, on metadata only (model, token counters, tool names, timestamps). The text of your conversations and your code are never stored, analyzed or sent. No network connection by default, no npm dependencies.
+- ⏱️ **One command, no account, nothing installed for good** (Node.js 18.17 or newer, Windows, macOS or Linux):
 
 ```bash
 npx github:monmetierfaceia/Routiva
 ```
 
-> Statut : prototype v0.1. Rapport en français. Testé sur des données synthétiques et sur les journaux Claude Code d'un membre de l'équipe ; Codex validé sur la structure publique de ses journaux.
+> Status: v0.1 prototype. The report is in English, or in French if your system is set to French (`--lang en|fr` to choose). Tested on synthetic data and on a team member's real Claude Code logs; Codex validated against the public structure of its logs.
 
-## Ce que vous obtenez
+## What you get
 
-1. **Où part votre budget**, par outil, modèle et type de travail, en dollars si vous payez à l'API, en part de quota si vous êtes abonné.
-2. **Forfait ou API ?** Ce que votre usage vaudrait au tarif API sur un mois, face au prix des abonnements Claude et ChatGPT.
-3. **Les 3 causes principales** de votre consommation (gros modèle sur des tâches de lecture, cache mal réutilisé, contexte qui gonfle, mode rapide, sessions marathon...), avec la preuve chiffrée.
-4. **Des fichiers de configuration prêts à coller** (`--config ./routiva-config`). Rien n'est appliqué à votre place.
-5. **La preuve que ça a marché** : relancez la même commande une semaine plus tard, Routiva compare automatiquement avant et après.
+1. **Where your budget goes**, by tool, model and type of work: in dollars if you pay per API usage, as a share of your quota if you subscribe.
+2. **Subscription or API?** What your usage would cost over a month at API prices, next to the price of Claude and ChatGPT plans.
+3. **The 3 main causes** of your usage (a large model doing read-only work, a poorly reused cache, a growing context, fast mode, marathon sessions...), each with the numbers behind it.
+4. **Ready-to-paste configuration files** (`--config ./routiva-config`). Nothing is applied for you.
+5. **Proof that it worked**: run the same command a week later and Routiva automatically compares before and after.
 
-Et une réponse honnête à « une seconde IA vaudrait-elle le coup ? », qui est souvent « non ».
+And an honest answer to "would a second AI be worth it?", which is often "no".
 
 ```bash
-# Dites-lui comment vous payez (sinon les montants sont des équivalents API) :
-npx github:monmetierfaceia/Routiva --billing claude-code=abonnement,codex=api --config ./routiva-config
+# Tell it how you pay (otherwise amounts are API equivalents):
+npx github:monmetierfaceia/Routiva --billing claude-code=subscription,codex=api --config ./routiva-config
 ```
 
-## Exemple de sortie
+## Sample output
 
-*Exemple fictif, généré à partir des données de test du dépôt (`npm run audit:demo`).*
+*Fictional example, generated from the repository's test data (`npm run audit:demo`).*
 
 ```markdown
-## Où part votre budget
+## Where your budget goes
 
-- claude-code : 0,84 $ [couvert par abonnement], équivalent API d’un usage couvert par votre abonnement : ce n’est pas une dépense
-- codex : 0,04 $ [estimé], coût API estimé
-- claude-code, avec un routage adapté : consommation pondérée au tarif API réduite de 70 % [simulé], soit du quota préservé, pas de l'argent.
+- claude-code: **$0.84** [covered by subscription], API equivalent of usage covered by your subscription: this is not spending
+- codex: **$0.04** [estimated], estimated API cost
+- claude-code, with better routing: usage weighted at API prices down by **70%** [simulated], i.e. quota saved, not money.
 
-## Les causes principales et quoi changer
+## Main causes and what to change
 
-### 1. Un modèle haut de gamme fait du travail de lecture
-- Constat : 14 appels de lecture/recherche ou d'échange court (35 % de la valeur totale) passent par un modèle plus cher que nécessaire. [observé]
-- Gain possible : 34 % de la consommation [simulé]
-- À faire : Déléguer l'exploration à un sous-agent sur un petit modèle.
-- Prêt à coller : fichier `claude-code/agents/explorateur.md` (avec --config)
-- Fiabilité du diagnostic : moyenne
+### 1. A top-tier model is doing read-only work
+- Finding: 14 read/search or short-exchange calls (35% of total value) go through a more expensive model than needed. [observed]
+- Possible gain: 34% of usage [simulated]
+- What to do: Delegate exploration to a subagent on a small model (explorer.md file generated by --config).
+- Ready to paste: file `claude-code/agents/explorer.md` (with --config)
+- Diagnosis confidence: medium
 ```
 
-## Chaque chiffre dit ce qu'il est
+## Every figure says what it is
 
-| Étiquette | Signification |
+| Label | Meaning |
 |---|---|
-| `[observé]` | Lu tel quel dans vos journaux (appels, sessions, tokens). |
-| `[estimé]` | Tokens × tarif public de l'API, à la date indiquée. C'est votre facture seulement si vous payez à l'API. |
-| `[couvert par abonnement]` | Même calcul, mais l'usage est inclus dans votre forfait : **ce n'est pas une dépense**. |
-| `[simulé]` | Les mêmes tokens recalculés avec un autre modèle. Borne haute, sans garantie de qualité. Pour un abonné : en part de consommation, jamais en dollars. |
-| `[constaté]` | Écart mesuré entre deux périodes réelles. Une variation, pas une cause. |
-| `[hypothèse non prouvée]` | Recommandation fondée sur des signaux indirects (seconde opinion). |
+| `[observed]` | Read as-is from your logs (calls, sessions, tokens). |
+| `[estimated]` | Tokens × public API price, on the date shown. It is your bill only if you pay per API usage. |
+| `[covered by subscription]` | Same calculation, but the usage is included in your plan: **this is not spending**. |
+| `[simulated]` | The same tokens recomputed with another model. Upper bound, no quality guarantee. For a subscriber: shown as a share of usage, never in dollars. |
+| `[measured]` | Difference measured between two real periods. A variation, not a cause. |
+| `[unproven hypothesis]` | Recommendation based on indirect signals (second opinion). |
 
 ## Options
 
 ```
---since <durée>          7d, 30d (défaut), 12w, all
---source <id>            claude-code, codex ou all
---billing <mode>         api, abonnement, inconnu (ou par outil)
---config <dossier>       écrit la configuration de routage prête à coller
---compare-at <date>      mesure avant/après une date précise (AAAA-MM-JJ)
---out <fichier.md>       écrit aussi le rapport dans un fichier
---json                   sortie JSON, chaque chiffre avec sa nature
---prices <fichier.json>  remplace la grille tarifaire (format de src/prices.json)
---second-opinion-params <fichier.json>  probabilités et seuils mesurés de la seconde opinion
---claude-dir / --codex-dir   dossiers à analyser
---share-anonymous-stats  envoie un signal anonyme (voir plus bas)
---show-anonymous-stats   affiche ce signal sans l'envoyer
---forget                 supprime ~/.routiva
+--since <duration>       7d, 30d (default), 12w, all
+--source <id>            claude-code, codex or all
+--billing <mode>         api, subscription, unknown (or per tool: claude-code=subscription,codex=api)
+--config <folder>        writes ready-to-paste routing configuration
+--compare-at <date>      before/after measurement around a specific date (YYYY-MM-DD)
+--out <file.md>          also writes the report to a file
+--json                   JSON output, every figure with its nature
+--lang <en|fr>           report language (default: your system's language, otherwise English)
+--prices <file.json>     replaces the price list (format of src/prices.json)
+--second-opinion-params <file.json>  measured second-opinion probabilities and thresholds
+--claude-dir / --codex-dir   folders to analyze
+--share-anonymous-stats  sends an anonymous signal (see below)
+--show-anonymous-stats   shows that signal without sending it
+--forget                 deletes ~/.routiva
 ```
 
-Dossiers lus par défaut : `$CLAUDE_CONFIG_DIR` ou `~/.claude` et `~/.config/claude` (sous-dossier `projects/`), `$CODEX_HOME` ou `~/.codex` (`sessions/` et `archived_sessions/`).
+Folders read by default: `$CLAUDE_CONFIG_DIR` or `~/.claude` and `~/.config/claude` (`projects/` subfolder), `$CODEX_HOME` or `~/.codex` (`sessions/` and `archived_sessions/`).
 
-## Confidentialité
+## Privacy
 
-- Aucune connexion réseau par défaut.
-- Fichiers écrits : seulement ceux que vous demandez (`--out`, `--config`), plus `~/.routiva/state.json` (date et identifiants des recommandations générées, pour la mesure avant/après) et `~/.routiva/install-id` (seulement si vous activez ou affichez le signal anonyme). `--forget` efface tout.
-- **Signal anonyme (opt-in)** : `--share-anonymous-stats` ou `ROUTIVA_TELEMETRY=1`. Il contient uniquement des tranches (nombre d'appels, valeur, % d'économie simulée), les identifiants des causes détectées, et des booléens (configuration générée, recommandation appliquée, avant/après mesuré, seconde opinion recommandée, lien Council affiché). Jamais de chemin, de nom de projet, de modèle ou de montant exact. Lancez `--show-anonymous-stats` pour le voir avant tout envoi.
-- Zéro dépendance npm.
+- No network connection by default.
+- Files written: only the ones you ask for (`--out`, `--config`), plus `~/.routiva/state.json` (date and ids of the generated recommendations, for the before/after measurement) and `~/.routiva/install-id` (only if you turn on or display the anonymous signal). `--forget` deletes everything.
+- **Anonymous signal (opt-in)**: `--share-anonymous-stats` or `ROUTIVA_TELEMETRY=1`. It only contains ranges (number of calls, value, % of simulated saving), the ids of the causes detected, and booleans (configuration generated, recommendation applied, before/after measured, second opinion recommended, Council link shown). Never a path, project name, model or exact amount. Run `--show-anonymous-stats` to see it before anything is sent.
+- Zero npm dependencies.
 
-## Développement
+## Development
 
 ```bash
-npm test               # tests sur données synthétiques (node:test), aussi lancés sur Linux, Windows et macOS à chaque PR
-npm run audit:demo     # rapport sur les journaux synthétiques de test/fixtures
+npm test               # tests on synthetic data (node:test), also run on Linux, Windows and macOS for every PR
+npm run audit:demo     # report on the synthetic logs in test/fixtures
 ```
 
-Ajouter un outil : un module dans `src/adapters/` (contrat dans [docs/cahier-des-charges-mvp.md](docs/cahier-des-charges-mvp.md#51-contrat-dadaptateur)), enregistré dans `src/adapters/index.js`.
+Adding a tool: a module in `src/adapters/` (contract in [docs/cahier-des-charges-mvp.md](docs/cahier-des-charges-mvp.md#51-contrat-dadaptateur), in French), registered in `src/adapters/index.js`. User-facing text lives in `src/i18n.js` and `src/report.js`, in both languages.
 
-Variables d'environnement :
+Environment variables:
 
-| Variable | Rôle |
+| Variable | Purpose |
 |---|---|
-| `ROUTIVA_INTERNAL=1` | **Obligatoire pour l'équipe Routiva** : marque le signal comme interne, jamais compté comme utilisation qualifiée. `CI` et `GITHUB_ACTIONS` ont le même effet. |
-| `ROUTIVA_TELEMETRY_URL` | Point de collecte (vide par défaut : rien n'est envoyé). Ex. `https://<projet>.supabase.co/rest/v1/audit_events` |
-| `ROUTIVA_TELEMETRY_KEY` | Clé publique du point de collecte (droit d'insertion seulement). Jamais dans le code. |
-| `ROUTIVA_COUNCIL_WAITLIST_URL` | Lien de liste d'attente « Council » (https uniquement). Vide par défaut : aucun lien affiché. Affiché seulement quand une seconde opinion est recommandée. |
+| `ROUTIVA_LANG` | Report language (`en` or `fr`), same as `--lang`. |
+| `ROUTIVA_INTERNAL=1` | **Required for the Routiva team**: marks the signal as internal, never counted as a qualified use. `CI` and `GITHUB_ACTIONS` have the same effect. |
+| `ROUTIVA_TELEMETRY_URL` | Collection endpoint (empty by default: nothing is sent). E.g. `https://<project>.supabase.co/rest/v1/audit_events` |
+| `ROUTIVA_TELEMETRY_KEY` | Public key of the collection endpoint (insert-only). Never in the code. |
+| `ROUTIVA_COUNCIL_WAITLIST_URL` | "Council" waitlist link (https only). Empty by default: no link shown. Only shown when a second opinion is recommended. |
 
-Le schéma de collecte et les vues de suivi (utilisations qualifiées, critère d'arrêt) sont dans `supabase/migrations/`. Le cahier des charges du MVP est dans [docs/cahier-des-charges-mvp.md](docs/cahier-des-charges-mvp.md).
+The collection schema and tracking views (qualified uses, stop criterion) are in `supabase/migrations/`. The MVP spec is in [docs/cahier-des-charges-mvp.md](docs/cahier-des-charges-mvp.md) (French).
 
-## Licence
+## License
 
 MIT

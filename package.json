@@ -6,7 +6,7 @@
   "bin": {
     "routiva-audit": "bin/routiva-audit.js"
   },
-  "files": ["bin", "src", "README.md", "LICENSE"],
+  "files": ["bin", "src", "README.md", "README.fr.md", "LICENSE"],
   "scripts": {
     "test": "node --test",
     "audit:demo": "node bin/routiva-audit.js --claude-dir test/fixtures/claude --codex-dir test/fixtures/codex --since all"

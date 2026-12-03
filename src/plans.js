@@ -3,6 +3,8 @@
 // de votre usage. Les quotas des abonnements n'étant pas publiés en tokens, on ne dit jamais
 // qu'un usage « tient » dans un forfait.
 
+import { planVerdict } from './i18n.js';
+
 const DAY = 86400e3;
 
 export function monthlyProjection(res) {
@@ -12,7 +14,7 @@ export function monthlyProjection(res) {
   return { days, factor: 30 / days, reliable: days >= 7 };
 }
 
-export function comparePlans(res, prices) {
+export function comparePlans(res, prices, { lang = 'en' } = {}) {
   const proj = monthlyProjection(res);
   if (!proj || !prices.plans) return null;
   const providers = new Map();
@@ -29,17 +31,19 @@ export function comparePlans(res, prices) {
   for (const [provider, p] of providers) {
     const apiMonthly = p.value * proj.factor;
     const apiMonthlyRouted = p.simulated * proj.factor;
-    const plans = prices.plans.list.filter((pl) => pl.provider === provider).map((pl) => ({ ...pl, ratio: apiMonthly / pl.usd }));
+    const plans = prices.plans.list.filter((pl) => pl.provider === provider).map((pl) => ({ ...pl, usage: lang === 'fr' ? pl.usage : pl.usageEn || pl.usage, ratio: apiMonthly / pl.usd }));
     const cheapest = plans.reduce((a, b) => (a && a.usd <= b.usd ? a : b), null);
-    let verdict;
-    if (!cheapest) verdict = 'Aucun forfait connu pour ce fournisseur.';
-    else if (apiMonthly < cheapest.usd) verdict = `À l'API, votre usage actuel coûterait moins que ${cheapest.label} (${cheapest.usd} $) : si vous êtes abonné, vérifiez que le forfait vous sert vraiment.`;
-    else if (apiMonthlyRouted < cheapest.usd) verdict = `Votre usage actuel vaut plus que ${cheapest.label} au tarif API, mais avec un routage adapté il pourrait coûter moins à l'API (simulé, borne haute).`;
+    let verdictCode;
+    let v = {};
+    if (!cheapest) verdictCode = 'no-plan';
+    else if (apiMonthly < cheapest.usd) [verdictCode, v] = ['api-cheaper', cheapest];
+    else if (apiMonthlyRouted < cheapest.usd) [verdictCode, v] = ['routed-cheaper', cheapest];
     else {
       const fit = plans.filter((pl) => pl.usd <= apiMonthly).sort((a, b) => b.usd - a.usd)[0];
-      verdict = `Votre usage vaut ${Math.round(apiMonthly / fit.usd)} fois le prix de ${fit.label} en tarif API : un forfait est probablement plus avantageux, si ses limites suffisent (non publiées en tokens).`;
+      [verdictCode, v] = ['plan-better', { ...fit, ratio: Math.round(apiMonthly / fit.usd) }];
     }
-    out.push({ provider, calls: p.calls, apiMonthly, apiMonthlyRouted, plans, verdict });
+    const verdict = planVerdict(lang, verdictCode, v);
+    out.push({ provider, calls: p.calls, apiMonthly, apiMonthlyRouted, plans, verdictCode, verdict });
   }
   return { projection: proj, providers: out, checked: prices.plans.checked };
 }

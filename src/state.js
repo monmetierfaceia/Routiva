@@ -35,7 +35,7 @@ export function detectApplied(recommendations, { home, claudeDirs = [], codexDir
   for (const r of recommendations || []) {
     if (r === 'claude-subagent-explorateur') {
       const dirs = [...claudeDirs.map((d) => join(d, 'agents')), join(cwd, '.claude', 'agents')];
-      if (dirs.some((d) => existsSync(join(d, 'explorateur.md')))) applied.push(r);
+      if (dirs.some((d) => existsSync(join(d, 'explorateur.md')) || existsSync(join(d, 'explorer.md')))) applied.push(r);
     } else if (r.startsWith('claude-model-')) {
       const want = r.slice('claude-model-'.length);
       const files = [...claudeDirs.map((d) => join(d, 'settings.json')), join(cwd, '.claude', 'settings.json')];

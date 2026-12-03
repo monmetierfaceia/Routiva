@@ -14,7 +14,7 @@ const sink = () => {
   const s = { text: '', write: (x) => ((s.text += x), true) };
   return s;
 };
-const base = ['--claude-dir', fx('claude'), '--codex-dir', fx('codex'), '--since', 'all'];
+const base = ['--claude-dir', fx('claude'), '--codex-dir', fx('codex'), '--since', 'all', '--lang', 'fr'];
 
 test('rapport complet : chaque montant est étiqueté', async () => {
   const out = sink();
@@ -62,7 +62,7 @@ test('suivi : reco appliquée détectée, avant/après automatique à J+7, signa
   writeFileSync(join(home, '.routiva/state.json'), JSON.stringify({ configs: [{ at: '2026-11-29T00:00:00Z', recommendations: ['claude-subagent-explorateur', 'claude-model-opusplan'] }] }));
   const out = sink();
   const err = sink();
-  await run(['--claude-dir', claudeHome, '--codex-dir', fx('codex'), '--since', 'all', '--show-anonymous-stats'], { stdout: out, stderr: err, env: {}, home, now: '2026-12-08T10:00:00Z' });
+  await run(['--claude-dir', claudeHome, '--codex-dir', fx('codex'), '--since', 'all', '--lang', 'fr', '--show-anonymous-stats'], { stdout: out, stderr: err, env: {}, home, now: '2026-12-08T10:00:00Z' });
   assert.match(out.text, /Recommandations appliquées détectées : claude-subagent-explorateur\./);
   assert.match(out.text, /Avant \/ après le 2026-11-29/);
   assert.match(err.text, /"reco_applied": true/);
@@ -87,7 +87,7 @@ test('avant/après dans le rapport', async () => {
 test('aucun journal : message clair, pas de plantage', async () => {
   const out = sink();
   const err = sink();
-  await run(['--claude-dir', '/nexiste', '--codex-dir', '/nexiste'], { stdout: out, stderr: err, env: {}, home: mkdtempSync(join(tmpdir(), 'rv-')) });
+  await run(['--claude-dir', '/nexiste', '--codex-dir', '/nexiste', '--lang', 'fr'], { stdout: out, stderr: err, env: {}, home: mkdtempSync(join(tmpdir(), 'rv-')) });
   assert.match(out.text, /Aucun appel de modèle/);
   assert.match(err.text, /Aucun journal trouvé/);
 });

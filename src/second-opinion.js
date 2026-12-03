@@ -12,6 +12,7 @@
 //    du benchmark quand elles existent (--second-opinion-params).
 // 4. Une revue est jugée rentable pour un profil si gain espéré ≥ marge × coût, sur assez de tâches.
 import { readFileSync } from 'node:fs';
+import { profileText, secondOpinionReason } from './i18n.js';
 
 export const DEFAULT_PARAMS = JSON.parse(readFileSync(new URL('./second-opinion-params.json', import.meta.url), 'utf8'));
 
@@ -118,7 +119,7 @@ function avoidable(task, profile) {
   return 0;
 }
 
-export function assessSecondOpinion(res, params = DEFAULT_PARAMS) {
+export function assessSecondOpinion(res, params = DEFAULT_PARAMS, { lang = 'en' } = {}) {
   const tasks = buildTasks(res.calls);
   const total = res.total.value || 0;
   const byProfile = new Map();
@@ -139,13 +140,15 @@ export function assessSecondOpinion(res, params = DEFAULT_PARAMS) {
   const profiles = [...byProfile.values()].map((a) => {
     const conf = params.profiles[a.profile];
     const worth = Boolean(conf.review) && a.tasks >= params.minTasks && total > 0 && a.avoidable / total >= params.minShare && a.expectedGain >= params.margin * a.reviewCost;
-    let reason;
-    if (!conf.review) reason = conf.why;
-    else if (a.tasks < params.minTasks) reason = `trop peu de tâches (${a.tasks}) pour conclure`;
-    else if (a.avoidable / total < params.minShare) reason = 'les reprises pèsent trop peu dans votre consommation';
-    else if (!worth) reason = 'la revue coûterait plus que ce qu’elle éviterait probablement';
-    else reason = conf.why;
-    return { ...a, label: conf.label, review: conf.review, pAvoid: conf.pAvoid, worth, reason, share: total ? a.value / total : 0 };
+    const txt = profileText(lang, a.profile, conf);
+    let reasonCode;
+    if (!conf.review) reasonCode = 'not-reviewable';
+    else if (a.tasks < params.minTasks) reasonCode = 'few-tasks';
+    else if (a.avoidable / total < params.minShare) reasonCode = 'low-share';
+    else if (!worth) reasonCode = 'not-worth';
+    else reasonCode = 'worth';
+    const reason = reasonCode === 'not-reviewable' || reasonCode === 'worth' ? txt.why : secondOpinionReason(lang, reasonCode, a);
+    return { ...a, label: txt.label, review: txt.review, pAvoid: conf.pAvoid, worth, reasonCode, reason, share: total ? a.value / total : 0 };
   }).sort((a, b) => Number(b.worth) - Number(a.worth) || b.value - a.value);
 
   const worthProfiles = profiles.filter((p) => p.worth);
@@ -154,7 +157,7 @@ export function assessSecondOpinion(res, params = DEFAULT_PARAMS) {
   return {
     recommended: worthProfiles.length > 0,
     worthProfiles: worthProfiles.map((p) => p.profile),
-    reason: worthProfiles.length ? 'au moins un type de tâche où une revue vaut probablement son coût' : 'aucun type de tâche où une revue vaudrait probablement son coût',
+    reason: secondOpinionReason(lang, worthProfiles.length ? 'some-worth' : 'none-worth'),
     profiles,
     tasks: tasks.length,
     toolErrors: tasks.reduce((n, t) => n + t.toolErrors, 0),
