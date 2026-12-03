@@ -98,7 +98,18 @@ Ce que le benchmark **ne** teste pas : les signaux de **métadonnées de session
 
 Bras non retenu pour l'instant : l'« advisor » natif de Claude Code (Sonnet conseillé par Opus). Il exige l'API Anthropic payante, ce qui contredit la règle « zéro dépense ». Les seuls chiffres disponibles sont ceux d'Anthropic (+2,7 pts sur SWE-bench Multilingual, −11,9 % de coût), non vérifiés de façon indépendante. Il sera ajouté si une dépense est approuvée.
 
-## 9. Limites connues
+## 9. Amendement 3 — 3 décembre 2026, 16 h 40, avant tout résultat exploitable
+
+Premier lancement du pilote interrompu sans résultat analysé : Gemini 2.5 n'est plus ouvert aux nouveaux comptes, et le quota journalier gratuit de `gemini-3.5-flash` (arbitre) s'est épuisé après environ 5 tâches. Configuration du pilote, figée avant d'en lire les résultats :
+
+- Participants : `groq:openai/gpt-oss-120b` (référence pré-déclarée, inchangée), `groq:qwen/qwen3.8-27b`, `groq:openai/gpt-oss-20b`.
+- Arbitre : `gemini:gemini-3.5-flash-lite` (distinct des participants).
+- Effort de raisonnement réduit, identique dans tous les bras pour un même modèle (quotas gratuits).
+- Un quota journalier épuisé arrête le lot proprement ; la relance reprend grâce au cache, sans changer de tâches.
+
+Les 5 tâches traitées lors du premier lancement ne sont pas utilisées.
+
+## 10. Limites connues
 
 - Modèles gratuits uniquement : les résultats peuvent différer sur des modèles de pointe.
 - Questions factuelles sans recherche de sources en v0 : la vérification « par sources » n'est pas testée.

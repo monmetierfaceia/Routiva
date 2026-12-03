@@ -110,10 +110,17 @@ async function main() {
     const stamp = new Date().toISOString().replace(/[:.]/g, '-');
     const outPath = join(ROOT, 'results', `${dry ? 'SIMULE-' : ''}run-${stamp}.jsonl`);
     console.error(`${tasks.length} tâches × ${cfg.reps} rép. → ${outPath}`);
-    const rows = await runBench(reg, tasks, cfg, {
-      outPath,
-      onProgress: (p) => console.error(`${p.ok ? '✓' : '✗'} ${p.task} rép.${p.rep}${p.error ? ' : ' + p.error : ''}`),
-    });
+    let rows;
+    try {
+      rows = await runBench(reg, tasks, cfg, {
+        outPath,
+        onProgress: (p) => console.error(`${p.ok ? '✓' : '✗'} ${p.task} rép.${p.rep}${p.error ? ' : ' + p.error.slice(0, 160) : ''}`),
+      });
+    } catch (e) {
+      if (!e.quotaExhausted) throw e;
+      console.error(`Arrêt : ${e.message}. Relancer la même commande plus tard reprend là où le lot s'est arrêté (cache).`);
+      rows = readFileSync(outPath, 'utf8').split('\n').filter(Boolean).map((l) => JSON.parse(l));
+    }
     const rule = decisionRule(rows, cfg.participants[0]);
     const md = renderReport(rows, cfg, { simulated: dry }) + '\n\n' + renderDecision(rule);
     writeFileSync(outPath.replace(/\.jsonl$/, '.md'), md);

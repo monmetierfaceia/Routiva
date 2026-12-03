@@ -14,10 +14,11 @@ export const PROVIDERS = {
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
 export class ProviderError extends Error {
-  constructor(message, { status, retryable } = {}) {
+  constructor(message, { status, retryable, quotaExhausted = false } = {}) {
     super(message);
     this.status = status;
     this.retryable = retryable;
+    this.quotaExhausted = quotaExhausted;
   }
 }
 
@@ -87,7 +88,10 @@ export class OpenAICompatClient {
         return { ...out, cached: false };
       }
       const status = res.status;
-      const body = (await res.text()).slice(0, 300);
+      const body = (await res.text()).slice(0, 2000);
+      // Quota JOURNALIER épuisé : inutile d'insister, on arrête le lot (reprise possible demain grâce au cache).
+      const daily = status === 429 && /exceeded your current quota|per day|PerDay|\(TPD\)|\(RPD\)/i.test(body);
+      if (daily) throw new ProviderError(`${this.provider}/${model} : quota journalier épuisé`, { status, retryable: false, quotaExhausted: true });
       const retryable = status === 0 || status === 429 || status >= 500;
       if (!retryable || attempt >= this.maxRetries) {
         throw new ProviderError(`${this.provider}/${model} : HTTP ${status} ${body}`, { status, retryable });

@@ -3,9 +3,9 @@
   "participants": [
     "groq:openai/gpt-oss-120b",
     "groq:qwen/qwen3.8-27b",
-    "gemini:gemini-3.5-flash-lite"
+    "groq:openai/gpt-oss-20b"
   ],
-  "arbiter": "gemini:gemini-3.5-flash",
+  "arbiter": "gemini:gemini-3.5-flash-lite",
   "selfConsistency": {
     "model": "groq:openai/gpt-oss-120b",
     "n": 3
@@ -25,10 +25,10 @@
     "groq:qwen/qwen3.8-27b": {
       "reasoning_effort": "none"
     },
-    "gemini:gemini-3.5-flash-lite": {},
-    "gemini:gemini-3.5-flash": {
+    "groq:openai/gpt-oss-20b": {
       "reasoning_effort": "low"
-    }
+    },
+    "gemini:gemini-3.5-flash-lite": {}
   },
   "_comment_modelParams": "Paramètres identiques dans tous les bras pour un même modèle. Effort de raisonnement réduit pour tenir dans les quotas gratuits (8 000 tokens/min sur Groq)."
 }

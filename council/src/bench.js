@@ -129,7 +129,7 @@ export async function runBench(reg, tasks, cfg, { outPath, onProgress = () => {}
         const err = { task: task.id, rep, error: String(e.message || e).slice(0, 300) };
         if (outPath) appendFileSync(outPath, JSON.stringify(err) + '\n');
         onProgress({ ...err, ok: false });
-        if (cfg.stopOnError) throw e;
+        if (cfg.stopOnError || e.quotaExhausted) throw e;
       }
     }
   }
