@@ -41,7 +41,7 @@ const median = (xs) => {
 export function buildTasks(calls) {
   const sessions = new Map();
   for (const c of calls) {
-    const sk = `${c.source}:${c.sessionId}`;
+    const sk = `${c.source}:${c.sessionId}:${c.taskScope || ''}`;
     if (!sessions.has(sk)) sessions.set(sk, new Map());
     const tasks = sessions.get(sk);
     const tk = c.turn ?? 0;

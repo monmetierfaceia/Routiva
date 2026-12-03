@@ -55,6 +55,8 @@ export function renderReport(res, opts = {}) {
       ? `- ${s.key}, avec un routage adapté : consommation pondérée au tarif API réduite de **${pct(saving, s.value)}** ${tag('simule')}, soit du quota préservé, pas de l'argent.`
       : `- ${s.key}, avec un routage adapté : **${usd(s.simulated)}**, soit **${usd(saving)} (${pct(saving, s.value)})** de moins ${tag('simule')}, borne haute.`);
   }
+  if (res.total.tokens.thinking > 0) out.push(`- Réflexion (thinking) : ${pct(res.total.tokens.thinking, res.total.tokens.output)} des tokens de sortie ${tag('observe')}`);
+  if (res.total.fastCalls > 0) out.push(`- Mode rapide : ${int(res.total.fastCalls)} appels, comptés au tarif rapide (≈ 2 × le standard) ${tag('observe')}`);
   out.push('');
   out.push(table(['Modèle', 'Appels', 'Part de la valeur'], res.byModel.slice(0, topN).map((m) => [m.key, int(m.calls), pct(m.value, res.total.value)])));
   out.push('');

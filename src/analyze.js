@@ -26,13 +26,14 @@ export function recommendModel(prices, current, category) {
   return (id && findModelById(prices, id)) || latestOfFamily(prices, current);
 }
 
-const emptyAgg = () => ({ calls: 0, value: 0, simulated: 0, tokens: { input: 0, output: 0, cacheWrite: 0, cacheRead: 0 } });
+const emptyAgg = () => ({ calls: 0, value: 0, simulated: 0, tokens: { input: 0, output: 0, cacheWrite: 0, cacheWrite1h: 0, cacheRead: 0, thinking: 0 }, fastCalls: 0 });
 
 function add(agg, c) {
   agg.calls += 1;
   agg.value += c.value;
   agg.simulated += c.simulated;
   for (const k of Object.keys(agg.tokens)) agg.tokens[k] += c.usage[k] || 0;
+  if (c.speed === 'fast') agg.fastCalls += 1;
 }
 
 function grow(map, key, init) {
@@ -46,19 +47,22 @@ export function priceCalls(calls, prices, { thresholds = THRESHOLDS } = {}) {
     const category = classifyTurn(call, thresholds);
     const current = findModel(prices, call.model);
     const target = recommendModel(prices, current, category);
-    const value = costOf(current, call.usage) ?? 0;
+    const fast = { speed: call.speed, fastMultiplier: (prices.fastMode && prices.fastMode.multiplier) || 1 };
+    const value = costOf(current, call.usage, fast) ?? 0;
     let simulated = value;
     let targetId = current ? current.id : null;
     let sameFamily = false;
     if (current && target && target.id !== current.id) {
-      const v = costOf(target, call.usage);
+      // Même vitesse pour le modèle cible : l'écart mesure le changement de modèle seul
+      // (le surcoût du mode rapide fait l'objet d'un diagnostic séparé).
+      const v = costOf(target, call.usage, fast);
       if (v != null && v < value) {
         simulated = v;
         targetId = target.id;
         sameFamily = target.family === current.family;
       }
     }
-    return { ...call, category, priceId: current ? current.id : null, verified: current ? current.verified : false, value, simulated, targetId, sameFamily };
+    return { ...call, fastPremium: call.speed === 'fast' && fast.fastMultiplier > 1 ? value * (1 - 1 / fast.fastMultiplier) : 0, category, priceId: current ? current.id : null, verified: current ? current.verified : false, value, simulated, targetId, sameFamily };
   });
 }
 

@@ -73,6 +73,22 @@ export const RULES = [
     },
   },
   {
+    id: 'mode-rapide',
+    title: 'Le mode rapide double le prix de nombreux appels',
+    run(res) {
+      const fast = res.calls.filter((c) => c.speed === 'fast');
+      const premium = fast.reduce((n, c) => n + (c.fastPremium || 0), 0);
+      if (!fast.length || share(premium, res.total.value) < 0.05) return null;
+      return {
+        evidence: `${fast.length} appels en mode rapide (${pct(share(fast.reduce((n, c) => n + c.value, 0), res.total.value))} de la valeur totale), facturé environ 2 fois le tarif standard.`,
+        impact: premium,
+        stake: premium,
+        action: "Réserver le mode rapide (/fast) aux moments où vous attendez activement la réponse ; le désactiver pour les tâches longues ou en arrière-plan.",
+        confidence: 'haute',
+      };
+    },
+  },
+  {
     id: 'version-ancienne',
     title: "Une ancienne version de modèle coûte plus cher que la nouvelle",
     run(res) {

@@ -49,12 +49,21 @@ export function parseSince(value, now = Date.now()) {
 
 export async function collectCalls({ sources, dirsBySource, sinceMs }) {
   const calls = [];
+  const seen = new Set();
   let files = 0;
   for (const a of ADAPTERS) {
     if (!sources.includes(a.id)) continue;
     for (const f of a.discover(dirsBySource[a.id], sinceMs)) {
       files += 1;
-      for (const c of await a.parseFile(f)) calls.push(c);
+      for (const c of await a.parseFile(f)) {
+        // Une même réponse peut apparaître dans plusieurs fichiers (session reprise, sous-agent) :
+        // on ne la compte qu'une fois.
+        if (c.dedupKey) {
+          if (seen.has(c.dedupKey)) continue;
+          seen.add(c.dedupKey);
+        }
+        calls.push(c);
+      }
     }
   }
   // Un fichier récent peut contenir d'anciens appels : on filtre aussi appel par appel.

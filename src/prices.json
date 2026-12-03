@@ -1,5 +1,5 @@
 {
-  "_comment": "Tarifs en USD par million de tokens (tarif Standard, 1re partie). 'verified' = vérifié sur la page officielle à la date 'checked'. Surchargeable avec --prices <fichier.json>.",
+  "_comment": "Tarifs en USD par million de tokens (tarif Standard, 1re partie). 'verified' = vérifié sur la page officielle à la date 'checked'. Surchargeable avec --prices <fichier.json>. Écriture en cache 1 h = 2 × le prix d'entrée (cacheWrite1h), 5 min = cacheWrite (1,25 ×).",
   "checked": "2026-12-03",
   "sources": {
     "anthropic": "https://platform.claude.com/docs/en/about-claude/pricing",
@@ -343,5 +343,11 @@
         "verified": false
       }
     ]
+  },
+  "fastMode": {
+    "_comment": "Mode rapide (usage.speed = \"fast\") : multiplicateur sur les tarifs standard, cache compris. Vérifié le 2026-12-03 (Opus 5.5 : 8/40 $ contre 4/20 $).",
+    "multiplier": 2,
+    "source": "https://platform.claude.com/docs/en/build-with-claude/fast-mode",
+    "verified": true
   }
 }
