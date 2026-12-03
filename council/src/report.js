@@ -1,0 +1,98 @@
+// Agrégation des résultats et rapport Markdown. Les comparaisons principales sont pré-enregistrées
+// dans docs/council/protocole-benchmark.md ; les autres sont présentées comme exploratoires.
+import { bootstrapDiff, mcnemar, wilson } from './stats.js';
+
+const pct = (x) => `${(100 * x).toFixed(1)} %`;
+const pp = (x) => `${x >= 0 ? '+' : ''}${(100 * x).toFixed(1)} pts`;
+
+export function byArm(rows) {
+  const arms = new Map();
+  for (const r of rows.filter((r) => !r.error)) {
+    if (!arms.has(r.arm)) arms.set(r.arm, []);
+    arms.get(r.arm).push(r);
+  }
+  return arms;
+}
+
+function perTask(rows) {
+  const m = new Map();
+  for (const r of rows) {
+    if (!m.has(r.task)) m.set(r.task, []);
+    m.get(r.task).push(r.correct ? 1 : 0);
+  }
+  return m;
+}
+
+export function compare(rows, armA, armB) {
+  const arms = byArm(rows);
+  const A = arms.get(armA);
+  const B = arms.get(armB);
+  if (!A || !B) return null;
+  const key = (r) => `${r.task}#${r.rep}`;
+  const mapA = new Map(A.map((r) => [key(r), r.correct]));
+  let b = 0; // A juste, B faux (B « casse » une bonne réponse)
+  let c = 0; // A faux, B juste (B « sauve »)
+  for (const r of B) {
+    if (!mapA.has(key(r))) continue;
+    if (mapA.get(key(r)) && !r.correct) b++;
+    if (!mapA.get(key(r)) && r.correct) c++;
+  }
+  return { armA, armB, ...bootstrapDiff(perTask(A), perTask(B)), aRightBWrong: b, aWrongBRight: c, mcnemarP: mcnemar(b, c) };
+}
+
+export function summary(rows) {
+  const arms = byArm(rows);
+  return [...arms].map(([arm, rs]) => {
+    const k = rs.filter((r) => r.correct).length;
+    const [lo, hi] = wilson(k, rs.length);
+    const mean = (f) => rs.reduce((s, r) => s + (r[f] || 0), 0) / rs.length;
+    return { arm, n: rs.length, acc: k / rs.length, lo, hi, calls: mean('calls'), input: mean('input'), output: mean('output'), latencyMs: mean('latencyMs') };
+  });
+}
+
+export function renderReport(rows, cfg, { simulated = false } = {}) {
+  const title = simulated ? 'Benchmark Routiva Council — SIMULÉ (ne mesure aucun vrai modèle)' : 'Benchmark Routiva Council';
+  const ok = rows.filter((r) => !r.error);
+  const errors = rows.filter((r) => r.error);
+  const tasks = new Set(ok.map((r) => r.task));
+  const types = [...new Set(ok.map((r) => r.type))];
+  const ref = `seul:${cfg.participants[0]}`;
+  const L = [];
+  L.push(`# ${title}`, '');
+  L.push(`Données : **${simulated ? 'simulées (modèles factices, test de la chaîne uniquement)' : 'constatées (appels réels)'}**. ${tasks.size} tâches, ${cfg.reps} répétition(s), ${errors.length} exécution(s) en erreur exclue(s).`);
+  L.push(`Participants : ${cfg.participants.join(', ')} — arbitre : ${cfg.arbiter} — modèle de référence pré-déclaré : ${cfg.participants[0]}.`, '');
+  const section = (label, subset) => {
+    L.push(`## ${label}`, '', '| Mode | n | Précision | IC 95 % | Appels/requête | Tokens entrée | Tokens sortie |', '|---|---|---|---|---|---|---|');
+    for (const s of summary(subset).sort((a, b) => b.acc - a.acc)) {
+      L.push(`| ${s.arm} | ${s.n} | ${pct(s.acc)} | ${pct(s.lo)} – ${pct(s.hi)} | ${s.calls.toFixed(1)} | ${Math.round(s.input)} | ${Math.round(s.output)} |`);
+    }
+    L.push('');
+  };
+  section('Tous types de tâches', ok);
+  for (const t of types) section(`Type : ${t}`, ok.filter((r) => r.type === t));
+
+  L.push('## Comparaisons pré-enregistrées (différence B − A, appariée, IC bootstrap groupé par tâche)', '');
+  L.push('| Hypothèse | A | B | Écart | IC 95 % | A juste→B faux | A faux→B juste | McNemar p |', '|---|---|---|---|---|---|---|---|');
+  const hyps = [
+    ['H1 council > modèle de référence', ref, 'council'],
+    ['H2 council > vote des mêmes réponses', 'vote-modeles', 'council'],
+    ['H3 cross-review > auteur seul', ref, 'cross-review'],
+    ['H4 adaptatif ≥ vote (coût moindre que council)', 'vote-modeles', 'council-adaptatif'],
+  ];
+  const sc = [...byArm(ok).keys()].find((a) => a.startsWith('auto-coherence'));
+  if (sc) hyps.push(['E1 council > auto-cohérence (calcul comparable)', sc, 'council']);
+  for (const [h, a, b] of hyps) {
+    const c = compare(ok, a, b);
+    if (!c) continue;
+    L.push(`| ${h} | ${a} | ${b} | ${pp(c.diff)} | ${pp(c.lo)} ; ${pp(c.hi)} | ${c.aRightBWrong} | ${c.aWrongBRight} | ${c.mcnemarP.toFixed(3)} |`);
+  }
+  L.push('');
+  const ad = ok.filter((r) => r.arm === 'council-adaptatif');
+  if (ad.length) L.push(`Unanimité des réponses indépendantes (débat évité en mode adaptatif) : ${pct(ad.filter((r) => r.unanimous).length / ad.length)}.`, '');
+  L.push('Lecture : une hypothèse n\'est confirmée que si l\'IC 95 % de l\'écart est entièrement au-dessus de 0. Avec moins de ~100 tâches, le test est exploratoire (puissance insuffisante pour un écart < 10 pts).');
+  if (errors.length) {
+    L.push('', '## Erreurs d\'exécution', '');
+    for (const e of errors.slice(0, 20)) L.push(`- ${e.task} (rép. ${e.rep}) : ${e.error}`);
+  }
+  return L.join('\n');
+}

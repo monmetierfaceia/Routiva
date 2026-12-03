@@ -1,0 +1,10 @@
+{
+  "_comment": "Identifiants de modèles à confirmer avec `routiva-council models <fournisseur>` une fois les clés en place (offres gratuites au 2026-12-03). Le 1er participant est le modèle de référence PRÉ-DÉCLARÉ (hypothèses H1, H3).",
+  "participants": ["groq:openai/gpt-oss-120b", "groq:qwen/qwen3.8-27b", "gemini:gemini-2.5-flash-lite"],
+  "arbiter": "gemini:gemini-2.5-flash",
+  "selfConsistency": { "model": "groq:openai/gpt-oss-120b", "n": 3 },
+  "ablationNoEvidence": true,
+  "deepDebateRounds": 0,
+  "reps": 1,
+  "tasks": ["bench/tasks/math.jsonl", "bench/tasks/code.jsonl", "bench/tasks/facts.jsonl"]
+}

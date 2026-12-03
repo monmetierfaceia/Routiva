@@ -1,0 +1,78 @@
+# Protocole de benchmark Routiva Council — pré-enregistré
+
+Version 1 — 3 décembre 2026. Ce document est figé **avant** toute exécution sur de vrais modèles. Toute modification ultérieure doit être datée et justifiée ici, et les résultats obtenus avant la modification restent publiés.
+
+## 1. Question posée
+
+Faire critiquer et arbitrer plusieurs IA donne-t-il de **meilleurs résultats vérifiables** qu'un modèle seul, et surtout qu'un **simple vote** entre les mêmes modèles, à coût connu ?
+
+Pourquoi le vote est la référence décisive : la littérature récente montre que l'essentiel du gain attribué au « débat multi-agents » vient en réalité du vote majoritaire (Choi et al., *Debate or Vote*, 2025), que le débat fait souvent passer des réponses justes à fausses par conformisme (Wynn et al., *Talk Isn't Always Cheap*, 2025 : baisse dans 21 cellules sur 30), et qu'à budget de tokens comparable le débat ne bat pas le vote de façon fiable (Hu et al., 2026). Si Routiva Council ne bat pas le vote, sa valeur n'est pas démontrée.
+
+## 2. Tâches (vérité terrain objective, aucune note donnée par une IA)
+
+| Lot | Nombre | Vérité terrain | Notation |
+|---|---|---|---|
+| Maths | 40 (8 gabarits × 5) | Paramètres tirés au hasard (graine 20261203), réponse exacte calculée par force brute et recoupée par un second calcul indépendant en Python | Égalité numérique exacte (fractions acceptées) |
+| Code | 20 fonctions Python originales | Solution de référence ; tests attendus calculés en l'exécutant | Tous les tests (2 visibles + 4 à 7 cachés) doivent passer, exécution isolée sans réseau |
+| Faits | 30 questions à réponse courte et stable | Réponse + variantes acceptées | Correspondance exacte après normalisation |
+
+Les problèmes de maths sont générés : ils ne peuvent pas figurer tels quels dans les données d'entraînement. Les tâches de code sont écrites pour ce benchmark. Les questions factuelles sont plus faciles (effet plafond attendu) : elles servent surtout à mesurer **les dégâts** du débat (bonnes réponses rendues fausses).
+
+## 3. Bras comparés (plan apparié)
+
+Pour chaque tâche et chaque répétition, les **mêmes** réponses indépendantes servent à plusieurs bras. Les écarts mesurés ne dépendent donc pas du hasard des premiers jets.
+
+| Bras | Ce que c'est | Appels |
+|---|---|---|
+| `seul:<modèle>` | Chaque participant seul | 1 |
+| `vote-modeles` | Vote majoritaire sur les 3 réponses indépendantes (code : candidat qui réussit le plus de tests d'exemple) | 3 |
+| `auto-coherence3` | 3 tirages du modèle de référence + vote | 3 |
+| `cross-review` | Mode 2 : A répond, B relit, l'arbitre consolide | 3 |
+| `council` | Mode 3 : 3 réponses, 3 critiques croisées anonymes, 1 arbitre | 7 |
+| `council-adaptatif` | Débat seulement si les 3 réponses divergent, sinon réponse commune | 3 à 7 |
+| `council-sans-verif` | Ablation : council sans les vérifications exécutées par le système | 7 |
+| `deep-debate<r>` | Mode 4 (optionnel) : r tours, arrêt si convergence | jusqu'à 3 + 3r + 1 |
+
+Le modèle de référence est **déclaré à l'avance** : le premier participant de `bench/config.json`. Le « meilleur modèle seul » choisi après coup est montré, mais il est biaisé en sa faveur et n'entre pas dans les hypothèses.
+
+## 4. Hypothèses et règle de décision
+
+Différence de précision B − A, appariée, intervalle de confiance à 95 % par bootstrap groupé par tâche (5 000 tirages) ; test de McNemar exact en complément.
+
+| Code | Hypothèse | Confirmée si |
+|---|---|---|
+| H1 | council > modèle de référence seul | IC 95 % entièrement > 0 |
+| **H2** | **council > vote des mêmes réponses** | IC 95 % entièrement > 0 |
+| H3 | cross-review > auteur seul | IC 95 % entièrement > 0 |
+| H4 | council adaptatif ≥ vote, pour un coût inférieur au council complet | borne basse de l'IC > −2 pts |
+| E1 (exploratoire) | council > auto-cohérence | — |
+| E2 (exploratoire) | council − council-sans-verif = apport de la vérification outillée | — |
+
+**Règle de décision, fixée à l'avance :**
+
+- **H2 confirmée** sur le benchmark complet → le débat arbitré a une valeur propre ; Council peut être développé comme produit, sur les types de tâches où l'écart est positif.
+- **H2 non confirmée mais E2 nettement positive** → la valeur vient de la vérification exécutée (tests, calculs), pas du débat. On construit « réponse vérifiée » (vote + vérification), moins cher, et on abandonne la promesse « débat ».
+- **Ni l'un ni l'autre** → on n'affirme aucun gain de qualité. Le multi-modèle n'est gardé que s'il apporte autre chose de mesurable (désaccords signalés, confiance calibrée).
+- Le **taux de dégâts** (référence juste → council faux) est publié dans tous les cas.
+
+## 5. Échantillon, répétitions, puissance
+
+- **Pilote** (offres gratuites) : 10 tâches par lot, 1 répétition, soit 30 couples tâche-répétition. Il valide la chaîne et donne un ordre de grandeur. **Il ne peut confirmer aucune hypothèse** : pour détecter un écart de 10 points en apparié, il faut environ 100 à 200 tâches.
+- **Complet** : 90 tâches × 3 répétitions (température 0,7 pour les réponses, 0,2 pour l'arbitre).
+- Une tâche-répétition qui échoue (quota, panne) est réexécutée plus tard grâce au cache ; elle n'est jamais remplacée par une autre tâche.
+
+## 6. Garde-fous contre l'auto-évaluation et les biais
+
+- Aucune IA ne note : la notation est faite par du code, contre la vérité terrain et des tests cachés jamais montrés aux modèles.
+- Les critiques et l'arbitre voient des propositions **anonymisées** (étiquettes A, B, C mélangées à chaque tâche), jamais le nom du modèle.
+- L'arbitre voit des **positions distinctes**, doublons fusionnés, **sans leur nombre de soutiens** : il ne peut pas compter les voix.
+- Les vérifications système (tests d'exemple, scripts de calcul) n'utilisent ni la vérité terrain ni les tests cachés.
+- Tous les résultats bruts (`results/*.jsonl`) et le cache des réponses sont conservés : on peut tout recalculer.
+- Coûts et tokens : **constatés** (renvoyés par l'API). Les coûts en dollars au tarif payant sont **estimés**. Sur offre gratuite, le coût facturé est **0 $**.
+
+## 7. Limites connues
+
+- Modèles gratuits uniquement : les résultats peuvent différer sur des modèles de pointe.
+- Questions factuelles sans recherche de sources en v0 : la vérification « par sources » n'est pas testée.
+- Les tâches sont en français : cela favorise un peu les modèles à bon français.
+- L'exécution de code généré est isolée (dossier jetable, limites CPU et mémoire, réseau coupé quand le système le permet), mais ce n'est pas un bac à sable de sécurité complet : on lance le benchmark dans un conteneur jetable.
