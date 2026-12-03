@@ -1,0 +1,38 @@
+name: Tests
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    name: ${{ matrix.os }} · Node ${{ matrix.node }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+        node: [18, 22]
+    env:
+      ROUTIVA_INTERNAL: '1'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - name: Tests (données synthétiques)
+        run: npm test
+      - name: Rapport de démonstration
+        run: npm run audit:demo
+      - name: Installation comme un utilisateur (paquet npm local, sans registre)
+        shell: bash
+        run: |
+          npm pack
+          PKG=$(ls ./routiva-audit-*.tgz)
+          npx --yes --package="$PKG" routiva-audit --version
+          npx --yes --package="$PKG" routiva-audit --claude-dir test/fixtures/claude --codex-dir test/fixtures/codex --since all > rapport.md
+          grep -q "Routiva Audit" rapport.md

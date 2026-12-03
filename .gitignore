@@ -5,3 +5,5 @@ node_modules/
 routiva-rapport*.md
 routiva-config/
 .DS_Store
+*.tgz
+rapport.md

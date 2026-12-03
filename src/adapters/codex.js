@@ -20,15 +20,21 @@ export function discover(dirs, sinceMs = 0) {
 const textLen = (content) => (Array.isArray(content) ? content.reduce((n, c) => n + (c && typeof c.text === 'string' ? c.text.length : 0), 0) : 0);
 
 // Seul le code de sortie est lu dans le résultat d'une commande ; la sortie elle-même est ignorée.
+// Deux formats connus : JSON avec metadata.exit_code, ou texte commençant par « Exit code: N ».
+// Seule la première ligne (ou le champ de métadonnées) est examinée.
 function commandFailed(output) {
-  if (typeof output !== 'string' || !output.startsWith('{')) return false;
-  try {
-    const o = JSON.parse(output);
-    const code = o && o.metadata ? o.metadata.exit_code : undefined;
-    return typeof code === 'number' && code !== 0;
-  } catch {
-    return false;
+  if (typeof output !== 'string') return false;
+  if (output.startsWith('{')) {
+    try {
+      const o = JSON.parse(output);
+      const code = o && o.metadata ? o.metadata.exit_code : undefined;
+      return typeof code === 'number' && code !== 0;
+    } catch {
+      return false;
+    }
   }
+  const m = /^Exit code: (-?\d+)/.exec(output.slice(0, 40));
+  return Boolean(m) && Number(m[1]) !== 0;
 }
 
 export async function parseEntries(entries, { file = '' } = {}) {
@@ -66,13 +72,18 @@ export async function parseEntries(entries, { file = '' } = {}) {
       const u = p.info.last_token_usage;
       const cached = u.cached_input_tokens || 0;
       calls.push({
+        // Une session dupliquée (fork) recopie l'historique de la session d'origine, événements
+        // token_count compris : cette clé permet de ne compter ces appels qu'une fois.
+        dedupKey: `codex:${e.timestamp || ''}:${total ?? ''}:${u.total_tokens ?? ''}`,
         source: id,
         sessionId,
         project,
         timestamp: e.timestamp || null,
         model: model || 'inconnu',
         // input_tokens inclut les tokens en cache : on les sépare pour appliquer le bon tarif.
-        usage: { input: Math.max(0, (u.input_tokens || 0) - cached), output: u.output_tokens || 0, cacheWrite: 0, cacheRead: cached },
+        // output_tokens inclut le raisonnement (reasoning_output_tokens), comme le confirme
+        // blended_total() = entrée non cachée + sortie dans codex-rs/protocol/src/protocol.rs.
+        usage: { input: Math.max(0, (u.input_tokens || 0) - cached), output: u.output_tokens || 0, cacheWrite: 0, cacheRead: cached, thinking: u.reasoning_output_tokens || 0 },
         tools,
         files: [],
         toolErrors: 0,

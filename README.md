@@ -1,27 +1,51 @@
 # Routiva Audit
 
-**Ce qu'il faut changer dans votre usage de Claude Code et Codex, et la preuve que ça a marché.**
-100 % local, métadonnées seulement, aucune donnée envoyée par défaut.
+**Vous utilisez Claude Code ou Codex ? Routiva vous dit ce qu'il faut changer pour consommer moins, puis mesure si ça a marché.**
 
-> Statut : prototype v0.1, non publié sur npm. Tests sur données synthétiques uniquement.
+- 🔒 **Rien ne quitte votre ordinateur.** L'analyse se fait en local, sur des métadonnées (modèle, compteurs de tokens, noms d'outils, horaires). Le texte de vos conversations et votre code ne sont ni conservés, ni analysés, ni envoyés. Aucune connexion réseau par défaut, aucune dépendance npm.
+- ⏱️ **Une commande, sans compte ni installation durable** (Node.js 18.17 ou plus récent, Windows, macOS ou Linux) :
 
 ```bash
-npx routiva-audit --billing claude-code=abonnement,codex=api --config ./routiva-config
-# ... appliquez la configuration qui vous convient, travaillez une semaine ...
-npx routiva-audit            # mesure automatiquement l'avant/après
+npx github:monmetierfaceia/Routiva
 ```
 
-## Ce que fait l'outil (cinq choses, pas plus)
+> Statut : prototype v0.1. Rapport en français. Testé sur des données synthétiques et sur les journaux Claude Code d'un membre de l'équipe ; Codex validé sur la structure publique de ses journaux.
 
-1. **Lit vos sessions Claude Code et Codex sur votre disque.** Uniquement des métadonnées : modèle, compteurs de tokens, noms d'outils, horaires, longueur des messages. Le texte des conversations et votre code ne sont ni conservés, ni analysés, ni envoyés.
-2. **Forfait ou API ?** Pour chaque fournisseur, ce que votre usage vaudrait au tarif API sur un mois, face au prix des abonnements.
-3. **Les 3 causes de dépense les plus coûteuses** : gros modèle sur des tâches de lecture, cache mal réutilisé, contexte qui gonfle, sessions marathon, anciennes versions de modèles, boucles d'exploration. Chaque cause vient avec sa preuve chiffrée et son niveau de fiabilité.
-4. **Une configuration prête à coller par cause** (`--config`) : `settings.json` et sous-agent d'exploration pour Claude Code, profils pour Codex. Rien n'est appliqué à votre place.
-5. **La mesure avant/après.** Relancez l'outil 7 jours après avoir généré une configuration : il détecte si vous l'avez appliquée et compare les deux périodes.
+## Ce que vous obtenez
 
-### Et une seconde IA ?
+1. **Où part votre budget**, par outil, modèle et type de travail, en dollars si vous payez à l'API, en part de quota si vous êtes abonné.
+2. **Forfait ou API ?** Ce que votre usage vaudrait au tarif API sur un mois, face au prix des abonnements Claude et ChatGPT.
+3. **Les 3 causes principales** de votre consommation (gros modèle sur des tâches de lecture, cache mal réutilisé, contexte qui gonfle, mode rapide, sessions marathon...), avec la preuve chiffrée.
+4. **Des fichiers de configuration prêts à coller** (`--config ./routiva-config`). Rien n'est appliqué à votre place.
+5. **La preuve que ça a marché** : relancez la même commande une semaine plus tard, Routiva compare automatiquement avant et après.
 
-Routiva découpe vos sessions en tâches et repère celles où une relecture par un second modèle aurait probablement valu son coût : surtout les **boucles de correction** (modifier, lancer les tests, re-modifier, plusieurs fois), et dans une moindre mesure les longs plans suivis d'une grosse implémentation ou les corrections que vous avez dû relancer. Pour tout le reste (lecture, modifications réussies du premier coup), il répond « non ». Le verdict est étiqueté `[hypothèse non prouvée]` : les probabilités utilisées sont des hypothèses tant que notre benchmark ne les a pas mesurées (`--second-opinion-params` charge des valeurs mesurées). Jamais de débat à plusieurs tours.
+Et une réponse honnête à « une seconde IA vaudrait-elle le coup ? », qui est souvent « non ».
+
+```bash
+# Dites-lui comment vous payez (sinon les montants sont des équivalents API) :
+npx github:monmetierfaceia/Routiva --billing claude-code=abonnement,codex=api --config ./routiva-config
+```
+
+## Exemple de sortie
+
+*Exemple fictif, généré à partir des données de test du dépôt (`npm run audit:demo`).*
+
+```markdown
+## Où part votre budget
+
+- claude-code : 0,84 $ [couvert par abonnement], équivalent API d’un usage couvert par votre abonnement : ce n’est pas une dépense
+- codex : 0,04 $ [estimé], coût API estimé
+- claude-code, avec un routage adapté : consommation pondérée au tarif API réduite de 70 % [simulé], soit du quota préservé, pas de l'argent.
+
+## Les causes principales et quoi changer
+
+### 1. Un modèle haut de gamme fait du travail de lecture
+- Constat : 14 appels de lecture/recherche ou d'échange court (35 % de la valeur totale) passent par un modèle plus cher que nécessaire. [observé]
+- Gain possible : 34 % de la consommation [simulé]
+- À faire : Déléguer l'exploration à un sous-agent sur un petit modèle.
+- Prêt à coller : fichier `claude-code/agents/explorateur.md` (avec --config)
+- Fiabilité du diagnostic : moyenne
+```
 
 ## Chaque chiffre dit ce qu'il est
 
@@ -30,11 +54,9 @@ Routiva découpe vos sessions en tâches et repère celles où une relecture par
 | `[observé]` | Lu tel quel dans vos journaux (appels, sessions, tokens). |
 | `[estimé]` | Tokens × tarif public de l'API, à la date indiquée. C'est votre facture seulement si vous payez à l'API. |
 | `[couvert par abonnement]` | Même calcul, mais l'usage est inclus dans votre forfait : **ce n'est pas une dépense**. |
-| `[simulé]` | Les mêmes tokens recalculés avec un autre modèle. Borne haute, sans garantie de qualité. Pour un abonné : exprimé en part de consommation, jamais en dollars. |
+| `[simulé]` | Les mêmes tokens recalculés avec un autre modèle. Borne haute, sans garantie de qualité. Pour un abonné : en part de consommation, jamais en dollars. |
 | `[constaté]` | Écart mesuré entre deux périodes réelles. Une variation, pas une cause. |
 | `[hypothèse non prouvée]` | Recommandation fondée sur des signaux indirects (seconde opinion). |
-
-Déclarez votre mode de paiement avec `--billing api|abonnement|inconnu` (par défaut : inconnu), éventuellement par outil : `--billing claude-code=abonnement,codex=api`.
 
 ## Options
 
@@ -66,7 +88,7 @@ Dossiers lus par défaut : `$CLAUDE_CONFIG_DIR` ou `~/.claude` et `~/.config/cla
 ## Développement
 
 ```bash
-npm test               # tests sur données synthétiques (node:test)
+npm test               # tests sur données synthétiques (node:test), aussi lancés sur Linux, Windows et macOS à chaque PR
 npm run audit:demo     # rapport sur les journaux synthétiques de test/fixtures
 ```
 

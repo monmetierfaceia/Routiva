@@ -42,7 +42,7 @@ test('Codex : un appel par token_count, doublons et info nulle ignorés, cache s
   assert.equal(calls.length, 5);
   assert.equal(calls[0].model, 'gpt-5-codex');
   assert.equal(calls[0].sessionId, 'codex-sess-1');
-  assert.deepEqual(calls[0].usage, { input: 2000, output: 200, cacheWrite: 0, cacheRead: 10000 });
+  assert.deepEqual(calls[0].usage, { input: 2000, output: 200, cacheWrite: 0, cacheRead: 10000, thinking: 0 });
   assert.deepEqual(calls[4].tools, ['apply_patch']);
 });
 

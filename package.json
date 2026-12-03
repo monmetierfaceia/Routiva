@@ -8,7 +8,7 @@
   },
   "files": ["bin", "src", "README.md", "LICENSE"],
   "scripts": {
-    "test": "node --test test/*.test.js",
+    "test": "node --test",
     "audit:demo": "node bin/routiva-audit.js --claude-dir test/fixtures/claude --codex-dir test/fixtures/codex --since all"
   },
   "engines": {
