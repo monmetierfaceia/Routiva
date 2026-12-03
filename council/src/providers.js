@@ -7,7 +7,7 @@ import { join } from 'node:path';
 
 export const PROVIDERS = {
   gemini: { baseUrl: 'https://generativelanguage.googleapis.com/v1beta/openai', keyEnv: 'GEMINI_API_KEY', rpm: 8 },
-  groq: { baseUrl: 'https://api.groq.com/openai/v1', keyEnv: 'GROQ_API_KEY', rpm: 25 },
+  groq: { baseUrl: 'https://api.groq.com/openai/v1', keyEnv: 'GROQ_API_KEY', rpm: 6 },
   openrouter: { baseUrl: 'https://openrouter.ai/api/v1', keyEnv: 'OPENROUTER_API_KEY', rpm: 15 },
 };
 
@@ -23,7 +23,7 @@ export class ProviderError extends Error {
 
 // Client HTTP compatible OpenAI, avec cadence (requêtes/minute), reprises sur 429/5xx et cache disque.
 export class OpenAICompatClient {
-  constructor({ provider, cacheDir, maxRetries = 6, fetchImpl = globalThis.fetch, env = process.env, rpm } = {}) {
+  constructor({ provider, cacheDir, maxRetries = 10, fetchImpl = globalThis.fetch, env = process.env, rpm } = {}) {
     const conf = PROVIDERS[provider];
     if (!conf) throw new Error(`Fournisseur inconnu : ${provider}`);
     this.provider = provider;
@@ -48,10 +48,10 @@ export class OpenAICompatClient {
   }
 
   // Retourne { text, usage: { input, output }, latencyMs, cached }
-  async chat({ model, messages, temperature = 0.7, maxTokens = 2048, cacheKey = '' }) {
+  async chat({ model, messages, temperature = 0.7, maxTokens = 4096, cacheKey = '', extra = {} }) {
     if (!this.key) throw new ProviderError(`Clé absente : définir ${this.conf.keyEnv}`, { retryable: false });
     const keyHash = createHash('sha256')
-      .update(JSON.stringify({ p: this.provider, model, messages, temperature, maxTokens, cacheKey }))
+      .update(JSON.stringify({ p: this.provider, model, messages, temperature, maxTokens, cacheKey, extra }))
       .digest('hex');
     const cachePath = this.cacheDir ? join(this.cacheDir, `${keyHash}.json`) : null;
     if (cachePath && existsSync(cachePath)) return { ...JSON.parse(readFileSync(cachePath, 'utf8')), cached: true };
@@ -65,7 +65,7 @@ export class OpenAICompatClient {
         res = await this.fetch(`${this.conf.baseUrl}/chat/completions`, {
           method: 'POST',
           headers: { 'content-type': 'application/json', authorization: `Bearer ${this.key}` },
-          body: JSON.stringify({ model, messages, temperature, max_tokens: maxTokens }),
+          body: JSON.stringify({ model, messages, temperature, max_tokens: maxTokens, ...extra }),
         });
       } catch (e) {
         res = { ok: false, status: 0, headers: new Map(), text: async () => String(e) };
@@ -121,14 +121,15 @@ export class MockClient {
 // Registre : associe chaque fournisseur à un client et expose call(modelRef, ...).
 // modelRef = { id: 'groq:openai/gpt-oss-120b', provider: 'groq', model: 'openai/gpt-oss-120b' }
 export class Registry {
-  constructor(clients) {
+  constructor(clients, modelParams = {}) {
     this.clients = clients; // { groq: client, gemini: client, mock: client }
+    this.modelParams = modelParams; // { 'groq:openai/gpt-oss-120b': { reasoning_effort: 'low' } }
     this.log = [];
   }
   async call(modelRef, messages, opts = {}) {
     const client = this.clients[modelRef.provider];
     if (!client) throw new Error(`Pas de client pour ${modelRef.provider}`);
-    const r = await client.chat({ model: modelRef.model, messages, ...opts });
+    const r = await client.chat({ model: modelRef.model, messages, ...opts, extra: this.modelParams[modelRef.id] || {} });
     const entry = { model: modelRef.id, step: opts.step || '', usage: r.usage, latencyMs: r.latencyMs, cached: r.cached };
     this.log.push(entry);
     return r;

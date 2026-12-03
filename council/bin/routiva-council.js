@@ -25,11 +25,11 @@ const opt = (name, def) => {
 };
 const flag = (name) => argv.includes(`--${name}`);
 
-function liveRegistry() {
+function liveRegistry(cfg = {}) {
   const cacheDir = join(ROOT, 'results', 'cache');
   const clients = {};
   for (const p of Object.keys(PROVIDERS)) clients[p] = new OpenAICompatClient({ provider: p, cacheDir });
-  return new Registry(clients);
+  return new Registry(clients, cfg.modelParams || {});
 }
 
 async function main() {
@@ -60,7 +60,7 @@ async function main() {
   if (cmd === 'ask') {
     const question = argv[1];
     const cfg = JSON.parse(readFileSync(opt('config', join(ROOT, 'bench', 'config.json')), 'utf8'));
-    const reg = liveRegistry();
+    const reg = liveRegistry(cfg);
     const task = { id: 'ask', type: 'fact', prompt: question };
     const P = cfg.participants.map(parseModelRef);
     const arbiter = parseModelRef(cfg.arbiter);
@@ -102,7 +102,7 @@ async function main() {
       reg = new Registry({ mock: new MockClient(sim) });
       Object.assign(cfg, mockCfg);
     } else {
-      reg = liveRegistry();
+      reg = liveRegistry(cfg);
       const missing = [...new Set([...cfg.participants, cfg.arbiter].map((id) => parseModelRef(id).provider))].filter((p) => !reg.clients[p].available);
       if (missing.length) throw new Error(`Clés manquantes pour : ${missing.join(', ')} (voir README, « Clés API »)`);
     }
