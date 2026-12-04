@@ -1,14 +1,15 @@
 #!/usr/bin/env node
 // Compte les utilisations qualifiées à partir des signaux partagés en tickets GitHub
-// (étiquette usage-signal). Lecture seule, API publique de GitHub ; GITHUB_TOKEN facultatif
+// (repérés par leur marqueur, avec ou sans l'étiquette usage-signal : un visiteur ne peut pas
+// poser d'étiquette lui-même tant que le modèle de ticket n'est pas sur main). Lecture seule, API publique de GitHub ; GITHUB_TOKEN facultatif
 // (limite de 60 requêtes/heure sans jeton).
 // Exclus : signaux internes, tickets de l'équipe (propriétaire, membres, collaborateurs),
 // tickets étiquetés « invalid » (doublons, spam).
 // Usage : node scripts/count-usages.js [--json] [--repo owner/name] [--from-file tickets.json]
 // --from-file : liste de tickets déjà téléchargée, par exemple avec
-//   gh api "repos/monmetierfaceia/Routiva/issues?labels=usage-signal&state=all&per_page=100" > tickets.json
+//   gh api "repos/monmetierfaceia/Routiva/issues?state=all&per_page=100" > tickets.json
 import { readFileSync } from 'node:fs';
-import { parseSignal, SIGNAL_REPO, SIGNAL_LABEL } from '../src/telemetry.js';
+import { parseSignal, SIGNAL_REPO, SIGNAL_MARKER } from '../src/telemetry.js';
 import { computeKpis } from '../src/metrics.js';
 
 const TEAM = new Set(['OWNER', 'MEMBER', 'COLLABORATOR']);
@@ -19,14 +20,14 @@ export async function fetchSignals({ repo = SIGNAL_REPO, token = process.env.GIT
   const events = [];
   let skipped = { team: 0, invalid: 0, unreadable: 0 };
   for (let page = 1; page < 100; page++) {
-    const r = await fetchImpl(`https://api.github.com/repos/${repo}/issues?labels=${SIGNAL_LABEL}&state=all&per_page=100&page=${page}`, { headers });
+    const r = await fetchImpl(`https://api.github.com/repos/${repo}/issues?state=all&per_page=100&page=${page}`, { headers });
     if (!r.ok) throw new Error(`GitHub HTTP ${r.status}`);
     const list = await r.json();
     for (const it of list) {
-      if (it.pull_request) continue;
+      if (it.pull_request || !(it.body || '').includes(SIGNAL_MARKER)) continue;
       if ((it.labels || []).some((l) => (l.name || l) === 'invalid')) { skipped.invalid += 1; continue; }
       if (TEAM.has(it.author_association)) { skipped.team += 1; continue; }
-      const s = parseSignal(it.body || '');
+      const s = parseSignal(it.body);
       if (!s) { skipped.unreadable += 1; continue; }
       events.push({ ...s, received_at: it.created_at });
     }

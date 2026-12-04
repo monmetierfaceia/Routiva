@@ -64,7 +64,8 @@ test('comptage GitHub : tickets de l’équipe et invalides exclus', async () =>
     { body: body(), created_at: '2026-12-05T09:00:00Z', author_association: 'NONE', labels: [] },
     { body: body({ install_id: 'dddddddd-0000' }), created_at: '2026-12-05T09:00:00Z', author_association: 'OWNER', labels: [] },
     { body: body({ install_id: 'eeeeeeee-0000' }), created_at: '2026-12-05T09:00:00Z', author_association: 'NONE', labels: [{ name: 'invalid' }] },
-    { body: 'sans signal', created_at: '2026-12-05T09:00:00Z', author_association: 'NONE', labels: [] },
+    { body: `${SIGNAL_MARKER}\n\`\`\`json\n{}\n\`\`\``, created_at: '2026-12-05T09:00:00Z', author_association: 'NONE', labels: [] },
+    { body: 'ticket ordinaire', created_at: '2026-12-05T09:00:00Z', author_association: 'NONE', labels: [] },
   ];
   const { events, skipped } = await fetchSignals({ token: '', fetchImpl: async () => ({ ok: true, json: async () => issues }) });
   assert.equal(events.length, 1);
