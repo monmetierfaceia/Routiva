@@ -86,6 +86,7 @@ Folders read by default: `$CLAUDE_CONFIG_DIR` or `~/.claude` and `~/.config/clau
 - No network connection by default.
 - Files written: only the ones you ask for (`--out`, `--config`), plus `~/.routiva/state.json` (date and ids of the generated recommendations, for the before/after measurement) and `~/.routiva/install-id` (only if you turn on or display the anonymous signal). `--forget` deletes everything.
 - **Anonymous signal (opt-in)**: `--share-anonymous-stats` or `ROUTIVA_TELEMETRY=1`. It only contains ranges (number of calls, value, % of simulated saving), the ids of the causes detected, and booleans (configuration generated, recommendation applied, before/after measured, second opinion recommended, Council link shown). Never a path, project name, model or exact amount. Run `--show-anonymous-stats` to see it before anything is sent.
+- As long as no collection endpoint is configured (the default), `--share-anonymous-stats` sends nothing: it prints the signal and a link to a pre-filled GitHub issue that you review and submit yourself. That issue is public and linked to your GitHub account.
 - Zero npm dependencies.
 
 ## Development
@@ -93,6 +94,7 @@ Folders read by default: `$CLAUDE_CONFIG_DIR` or `~/.claude` and `~/.config/clau
 ```bash
 npm test               # tests on synthetic data (node:test), also run on Linux, Windows and macOS for every PR
 npm run audit:demo     # report on the synthetic logs in test/fixtures
+npm run usages         # counts qualified uses from the shared signals (GitHub issues labelled usage-signal)
 ```
 
 Adding a tool: a module in `src/adapters/` (contract in [docs/cahier-des-charges-mvp.md](docs/cahier-des-charges-mvp.md#51-contrat-dadaptateur), in French), registered in `src/adapters/index.js`. User-facing text lives in `src/i18n.js` and `src/report.js`, in both languages.

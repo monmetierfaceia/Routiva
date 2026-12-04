@@ -86,6 +86,7 @@ Dossiers lus par défaut : `$CLAUDE_CONFIG_DIR` ou `~/.claude` et `~/.config/cla
 - Aucune connexion réseau par défaut.
 - Fichiers écrits : seulement ceux que vous demandez (`--out`, `--config`), plus `~/.routiva/state.json` (date et identifiants des recommandations générées, pour la mesure avant/après) et `~/.routiva/install-id` (seulement si vous activez ou affichez le signal anonyme). `--forget` efface tout.
 - **Signal anonyme (opt-in)** : `--share-anonymous-stats` ou `ROUTIVA_TELEMETRY=1`. Il contient uniquement des tranches (nombre d'appels, valeur, % d'économie simulée), les identifiants des causes détectées, et des booléens (configuration générée, recommandation appliquée, avant/après mesuré, seconde opinion recommandée, lien Council affiché). Jamais de chemin, de nom de projet, de modèle ou de montant exact. Lancez `--show-anonymous-stats` pour le voir avant tout envoi.
+- Tant qu'aucun point de collecte n'est configuré (le cas par défaut), `--share-anonymous-stats` n'envoie rien : il affiche le signal et un lien vers un ticket GitHub pré-rempli, que vous relisez et envoyez vous-même. Ce ticket est public et lié à votre compte GitHub.
 - Zéro dépendance npm.
 
 ## Développement
@@ -93,6 +94,7 @@ Dossiers lus par défaut : `$CLAUDE_CONFIG_DIR` ou `~/.claude` et `~/.config/cla
 ```bash
 npm test               # tests sur données synthétiques (node:test), aussi lancés sur Linux, Windows et macOS à chaque PR
 npm run audit:demo     # rapport sur les journaux synthétiques de test/fixtures
+npm run usages         # compte les utilisations qualifiées à partir des signaux partagés (tickets GitHub usage-signal)
 ```
 
 Ajouter un outil : un module dans `src/adapters/` (contrat dans [docs/cahier-des-charges-mvp.md](docs/cahier-des-charges-mvp.md#51-contrat-dadaptateur)), enregistré dans `src/adapters/index.js`.

@@ -9,7 +9,7 @@ import { diagnose } from './diagnostics.js';
 import { parseBilling } from './figures.js';
 import { renderReport } from './report.js';
 import { buildConfigs, writeConfigs } from './config-gen.js';
-import { buildPayload, sendPayload } from './telemetry.js';
+import { buildPayload, sendPayload, issueUrl } from './telemetry.js';
 import { comparePlans } from './plans.js';
 import { assessSecondOpinion, loadSecondOpinionParams, waitlistUrl, REVIEW_TOOL_PATTERN } from './second-opinion.js';
 import { detectLang } from './i18n.js';
@@ -78,6 +78,7 @@ const MSG = {
     signal: 'Anonymous signal:',
     sent: 'Thanks: anonymous signal sent.\n',
     notSent: (r) => `Anonymous signal not sent (${r}).\n`,
+    viaGithub: (u) => `Nothing was sent automatically. To share this signal, open the link below: it prepares a GitHub issue that you review and submit yourself.\nThe issue is public and linked to your GitHub account; its content is only the signal above.\n${u}\n`,
     hint: '\nUseful? --share-anonymous-stats sends us an anonymous signal (no session data). --show-anonymous-stats shows it first.\n',
   },
   fr: {
@@ -89,6 +90,7 @@ const MSG = {
     signal: 'Signal anonyme :',
     sent: 'Merci : signal anonyme envoyé.\n',
     notSent: (r) => `Signal anonyme non envoyé (${r}).\n`,
+    viaGithub: (u) => `Rien n'a été envoyé automatiquement. Pour partager ce signal, ouvrez le lien ci-dessous : il prépare un ticket GitHub que vous relisez et envoyez vous-même.\nLe ticket est public et lié à votre compte GitHub ; il ne contient que le signal ci-dessus.\n${u}\n`,
     hint: '\nUtile ? --share-anonymous-stats nous envoie un signal anonyme (aucune donnée de session). --show-anonymous-stats le montre d’abord.\n',
   },
 };
@@ -212,7 +214,12 @@ export async function run(argv, { env = process.env, stdout = process.stdout, st
     if (values['show-anonymous-stats']) stderr.write(`${M.signal}\n${JSON.stringify(payload, null, 2)}\n`);
     if (values['share-anonymous-stats']) {
       const r = await sendPayload(payload, { env, fetchImpl });
-      stderr.write(r.sent ? M.sent : M.notSent(r.reason));
+      if (r.sent) stderr.write(M.sent);
+      else if (!env.ROUTIVA_TELEMETRY_URL) {
+        if (!values['show-anonymous-stats']) stderr.write(`${M.signal}\n${JSON.stringify(payload, null, 2)}\n`);
+        stderr.write(M.viaGithub(issueUrl(payload)));
+      }
+      else stderr.write(M.notSent(r.reason));
     }
   } else if (res.callCount > 0 && !values.json) {
     stderr.write(M.hint);

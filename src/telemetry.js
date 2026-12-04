@@ -97,3 +97,45 @@ export async function sendPayload(payload, { env = process.env, fetchImpl = glob
     clearTimeout(timer);
   }
 }
+
+// Sans point de collecte configuré : le signal peut être partagé à la main, via un ticket GitHub
+// pré-rempli que l'utilisateur relit puis envoie lui-même. Gratuit, sans serveur, sans clé.
+// Le ticket est public et lié au compte GitHub de son auteur : le CLI le dit avant le lien.
+export const SIGNAL_REPO = 'monmetierfaceia/Routiva';
+export const SIGNAL_LABEL = 'usage-signal';
+export const SIGNAL_MARKER = '<!-- routiva-usage-signal -->';
+
+export function issueUrl(payload, { repo = SIGNAL_REPO } = {}) {
+  const body = [
+    SIGNAL_MARKER,
+    'Anonymous Routiva Audit signal (ranges and booleans only, no session data). / Signal anonyme Routiva Audit (tranches et booléens seulement, aucune donnée de session).',
+    '',
+    '```json',
+    JSON.stringify(payload, null, 2),
+    '```',
+  ].join('\n');
+  const q = new URLSearchParams({ template: 'usage-signal.md', title: `Usage signal v${payload.version || '?'}`, labels: SIGNAL_LABEL, body });
+  return `https://github.com/${repo}/issues/new?${q.toString()}`;
+}
+
+// Relit un signal dans le corps d'un ticket. Ne garde que les champs connus, avec leur type :
+// un ticket modifié à la main ne peut pas injecter d'autre donnée dans le comptage.
+const BOOL_FIELDS = ['config_written', 'compare_run', 'reco_applied', 'second_opinion_recommended', 'so_applied', 'review_tool_detected', 'council_waitlist_shown', 'report_delivered', 'meets_min_calls', 'internal'];
+const STR_FIELDS = ['install_id', 'version', 'os', 'calls_bucket', 'sessions_bucket', 'api_value_bucket_usd', 'saving_pct_bucket', 'days_since_config_bucket', 'second_opinion_params_source', 'loops_trend', 'errors_trend'];
+export function parseSignal(text) {
+  if (!text || !text.includes(SIGNAL_MARKER)) return null;
+  const m = /```json\s*([\s\S]*?)```/.exec(text);
+  if (!m) return null;
+  let o;
+  try {
+    o = JSON.parse(m[1]);
+  } catch {
+    return null;
+  }
+  if (!o || o.schema !== 1 || o.event !== 'audit_completed' || typeof o.install_id !== 'string' || !/^[0-9a-f-]{8,64}$/i.test(o.install_id)) return null;
+  const out = { schema: 1, event: 'audit_completed' };
+  for (const k of BOOL_FIELDS) out[k] = o[k] === true;
+  for (const k of STR_FIELDS) out[k] = typeof o[k] === 'string' ? o[k].slice(0, 64) : null;
+  out.diagnostics = Array.isArray(o.diagnostics) ? o.diagnostics.filter((x) => typeof x === 'string').slice(0, 10) : [];
+  return out;
+}

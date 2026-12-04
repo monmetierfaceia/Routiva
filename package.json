@@ -1,7 +1,7 @@
 {
   "name": "routiva-audit",
   "version": "0.1.0",
-  "description": "Audit 100 % local des sessions Claude Code et Codex : coût réel, économies possibles par meilleur routage de modèles, configuration prête à coller.",
+  "description": "100% local audit of your Claude Code and Codex sessions: where your AI budget goes, what to change, ready-to-paste config, and a before/after measurement.",
   "type": "module",
   "bin": {
     "routiva-audit": "bin/routiva-audit.js"
@@ -9,11 +9,16 @@
   "files": ["bin", "src", "README.md", "README.fr.md", "LICENSE"],
   "scripts": {
     "test": "node --test",
+    "usages": "node scripts/count-usages.js",
     "audit:demo": "node bin/routiva-audit.js --claude-dir test/fixtures/claude --codex-dir test/fixtures/codex --since all"
   },
   "engines": {
     "node": ">=18.17"
   },
   "license": "MIT",
+  "author": "Routiva",
+  "repository": { "type": "git", "url": "git+https://github.com/monmetierfaceia/Routiva.git" },
+  "homepage": "https://github.com/monmetierfaceia/Routiva#readme",
+  "bugs": { "url": "https://github.com/monmetierfaceia/Routiva/issues" },
   "keywords": ["claude-code", "codex", "llm", "cost", "routing", "audit", "cli"]
 }
