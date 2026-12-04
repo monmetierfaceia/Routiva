@@ -74,6 +74,7 @@ const MSG = {
     badSource: (v, ids) => `invalid --source: "${v}" (${ids} or all)`,
     written: (f) => `Report written to ${f}\n`,
     noLogsAtAll: (where) => `No Claude Code or Codex logs found on this computer.\n\nRoutiva reads the logs these tools already write on your machine. It looked in:\n${where}\n\n- You use them under another account, in WSL, a container or a custom folder? Point to it: --claude-dir <folder> or --codex-dir <folder>.\n- Not used them yet? Do a few sessions with Claude Code or Codex, then run this command again.\n`,
+    codexLegacy: (n) => `Found ${n} Codex log file(s) in an older format that does not record token usage, so there is nothing to measure in them.\nUpdate Codex CLI (npm i -g @openai/codex@latest), then run this command again after a few sessions.\n`,
     nothingInPeriod: (n, since) => `Found ${n} log file(s), but none from the period analyzed (--since ${since}).\nTry: --since all\n`,
     noCallsInFiles: (n) => `Read ${n} log file(s) but recognized no model call in them.\nThe log format may have changed. Please tell us at https://github.com/monmetierfaceia/Routiva/issues (no need to attach your logs: say which tool and version you use).\n`,
     config: (d, readme) => `Routing configuration written to ${d} (read ${readme} before applying it).\nRun routiva-audit again in 7 days: it will measure the real effect of the change.\n`,
@@ -88,6 +89,7 @@ const MSG = {
     badSource: (v, ids) => `--source invalide : « ${v} » (${ids} ou all)`,
     written: (f) => `Rapport écrit dans ${f}\n`,
     noLogsAtAll: (where) => `Aucun journal Claude Code ou Codex trouvé sur cet ordinateur.\n\nRoutiva lit les journaux que ces outils écrivent déjà sur votre machine. Dossiers cherchés :\n${where}\n\n- Vous les utilisez sous un autre compte, dans WSL, un conteneur ou un dossier personnalisé ? Indiquez-le : --claude-dir <dossier> ou --codex-dir <dossier>.\n- Pas encore utilisés ? Faites quelques sessions avec Claude Code ou Codex, puis relancez cette commande.\n`,
+    codexLegacy: (n) => `${n} journal(aux) Codex trouvé(s), dans un ancien format qui n'enregistre pas la consommation de tokens : il n'y a rien à mesurer.\nMettez Codex CLI à jour (npm i -g @openai/codex@latest), puis relancez cette commande après quelques sessions.\n`,
     nothingInPeriod: (n, since) => `${n} fichier(s) de journal trouvé(s), mais aucun sur la période analysée (--since ${since}).\nEssayez : --since all\n`,
     noCallsInFiles: (n) => `${n} fichier(s) de journal lu(s), sans aucun appel de modèle reconnu.\nLe format des journaux a peut-être changé. Signalez-le sur https://github.com/monmetierfaceia/Routiva/issues (inutile de joindre vos journaux : indiquez l'outil et sa version).\n`,
     config: (d, readme) => `Configuration de routage écrite dans ${d} (lire ${readme} avant de l'appliquer).\nRelancez routiva-audit dans 7 jours : il mesurera l'effet réel du changement.\n`,
@@ -110,11 +112,19 @@ export async function collectCalls({ sources, dirsBySource, sinceMs }) {
   const calls = [];
   const seen = new Set();
   let files = 0;
+  // Fichiers lus sans aucun compteur de tokens (format trop ancien ou inconnu), par outil.
+  const unusable = {};
   for (const a of ADAPTERS) {
     if (!sources.includes(a.id)) continue;
     for (const f of a.discover(dirsBySource[a.id], sinceMs)) {
       files += 1;
-      for (const c of await a.parseFile(f)) {
+      const parsed = await a.parseFile(f);
+      if (parsed.format && !parsed.format.usageSource && parsed.format.lines > 0) {
+        const u = (unusable[a.id] ||= { files: 0, legacy: 0 });
+        u.files += 1;
+        if (parsed.format.legacy) u.legacy += 1;
+      }
+      for (const c of parsed) {
         // Une même réponse peut apparaître dans plusieurs fichiers (session reprise, sous-agent) :
         // on ne la compte qu'une fois.
         if (c.dedupKey) {
@@ -127,7 +137,7 @@ export async function collectCalls({ sources, dirsBySource, sinceMs }) {
   }
   // Un fichier récent peut contenir d'anciens appels : on filtre aussi appel par appel.
   const inRange = sinceMs ? calls.filter((c) => !c.timestamp || Date.parse(c.timestamp) >= sinceMs) : calls;
-  return { calls: inRange, files };
+  return { calls: inRange, files, unusable };
 }
 
 export async function run(argv, { env = process.env, stdout = process.stdout, stderr = process.stderr, fetchImpl, home = homedir(), now = new Date().toISOString() } = {}) {
@@ -173,7 +183,7 @@ export async function run(argv, { env = process.env, stdout = process.stdout, st
 
   const prices = loadPrices(values.prices);
   const sinceMs = values['compare-at'] && values.since === '30d' ? 0 : parseSince(values.since);
-  const { calls, files } = await collectCalls({ sources, dirsBySource, sinceMs });
+  const { calls, files, unusable } = await collectCalls({ sources, dirsBySource, sinceMs });
   const res = analyze(calls, prices);
   const diagnostics = diagnose(res, { lang });
   const plans = comparePlans(res, prices, { lang });
@@ -196,16 +206,17 @@ export async function run(argv, { env = process.env, stdout = process.stdout, st
 
   if (values.json) {
     const { calls: _omit, ...summary } = res;
-    stdout.write(JSON.stringify({ version: VERSION, lang, filesScanned: files, billing, pricesChecked: prices.checked, natures: { value: Object.fromEntries(Object.entries(billing).map(([k, v]) => [k, v === 'abonnement' ? 'abonnement' : 'estime'])), simulated: 'simule', comparison: 'constate', counts: 'observe', plansApiMonthly: 'estime' }, ...summary, diagnostics, plans, secondOpinion, followUp, comparison, configs }, null, 2) + '\n');
+    stdout.write(JSON.stringify({ version: VERSION, lang, filesScanned: files, filesWithoutUsage: unusable, billing, pricesChecked: prices.checked, natures: { value: Object.fromEntries(Object.entries(billing).map(([k, v]) => [k, v === 'abonnement' ? 'abonnement' : 'estime'])), simulated: 'simule', comparison: 'constate', counts: 'observe', plansApiMonthly: 'estime' }, ...summary, diagnostics, plans, secondOpinion, followUp, comparison, configs }, null, 2) + '\n');
   } else if (res.callCount === 0) {
     // Rien à analyser : expliquer pourquoi, et quoi faire, au lieu d'un rapport vide.
     const everFiles = files || ADAPTERS.filter((a) => sources.includes(a.id)).reduce((n, a) => n + a.discover(dirsBySource[a.id], 0).length, 0);
     const where = ADAPTERS.filter((a) => sources.includes(a.id)).map((a) => `- ${a.label}: ${dirsBySource[a.id].join(', ')}`).join('\n');
-    const msg = files > 0 ? M.noCallsInFiles(files) : everFiles > 0 ? M.nothingInPeriod(everFiles, values.since) : M.noLogsAtAll(where);
+    const legacy = unusable.codex && unusable.codex.legacy;
+    const msg = legacy ? M.codexLegacy(legacy) : files > 0 ? M.noCallsInFiles(files) : everFiles > 0 ? M.nothingInPeriod(everFiles, values.since) : M.noLogsAtAll(where);
     stdout.write(`# Routiva Audit v${VERSION}\n\n${msg}`);
     return 0;
   } else {
-    const report = renderReport(res, { version: VERSION, billing, diagnostics, comparison, plans, prices, followUp, secondOpinion, waitlist, lang });
+    const report = renderReport(res, { version: VERSION, billing, diagnostics, comparison, plans, prices, followUp, secondOpinion, waitlist, lang, unusable });
     stdout.write(report + '\n');
     if (values.out) {
       writeFileSync(resolve(values.out), report + '\n');

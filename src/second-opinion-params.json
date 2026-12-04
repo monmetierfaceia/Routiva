@@ -36,7 +36,7 @@
       "why": "Signal indirect : une relance courte suggère un résultat insatisfaisant, sans le prouver."
     },
     "passe-unique": {
-      "label": "Modification réussie du premier coup",
+      "label": "Modification sans reprise",
       "review": null,
       "pAvoid": 0,
       "reviewCalls": 1,
@@ -49,5 +49,11 @@
       "reviewCalls": 1,
       "why": "La recherche ne montre pas de gain des approches multi-modèles sur les tâches simples."
     }
+  },
+  "verification": {
+    "_comment": "Règle issue du benchmark Routiva : une IA + une vérification exécutée (tests, build) ; une seconde IA seulement si cette vérification échoue. Hypothèse non prouvée sur les sessions de l'utilisateur.",
+    "source": "benchmark-hypothese",
+    "minEditTasks": 3,
+    "maxUnverifiedShare": 0.5
   }
 }

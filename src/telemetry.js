@@ -69,6 +69,8 @@ export function buildPayload(res, { version, env = process.env, id, home, billin
     so_applied: Boolean(followUp && followUp.applied.includes('second-opinion')),
     loops_trend: comparison && comparison.enoughData ? trend(comparison.before.loopsPerSession, comparison.after.loopsPerSession) : null,
     errors_trend: comparison && comparison.enoughData ? trend(comparison.before.errorsPerTask, comparison.after.errorsPerTask) : null,
+    // Règle « une IA + vérification » : quel conseil a été donné (jamais les valeurs).
+    verification_rule: secondOpinion && secondOpinion.verification ? secondOpinion.verification.rule : null,
     review_tool_detected: Boolean(secondOpinion && secondOpinion.alreadyUsing),
     council_waitlist_shown: waitlistShown,
     report_delivered: true,
@@ -123,7 +125,7 @@ export function issueUrl(payload, { repo = SIGNAL_REPO } = {}) {
 // Relit un signal dans le corps d'un ticket. Ne garde que les champs connus, avec leur type :
 // un ticket modifié à la main ne peut pas injecter d'autre donnée dans le comptage.
 const BOOL_FIELDS = ['config_written', 'compare_run', 'reco_applied', 'second_opinion_recommended', 'so_applied', 'review_tool_detected', 'council_waitlist_shown', 'report_delivered', 'meets_min_calls', 'internal'];
-const STR_FIELDS = ['install_id', 'version', 'os', 'calls_bucket', 'sessions_bucket', 'api_value_bucket_usd', 'saving_pct_bucket', 'days_since_config_bucket', 'second_opinion_params_source', 'loops_trend', 'errors_trend'];
+const STR_FIELDS = ['install_id', 'version', 'os', 'calls_bucket', 'sessions_bucket', 'api_value_bucket_usd', 'saving_pct_bucket', 'days_since_config_bucket', 'second_opinion_params_source', 'loops_trend', 'errors_trend', 'verification_rule'];
 export function parseSignal(text) {
   if (!text || !text.includes(SIGNAL_MARKER)) return null;
   const m = /```json\s*([\s\S]*?)```/.exec(text);

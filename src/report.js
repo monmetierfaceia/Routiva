@@ -44,6 +44,10 @@ const S = {
     soCols: ['Type de tâche', 'Tâches', 'Part de la valeur', 'Reprises évitables', 'Coût des revues', 'Verdict'],
     soWorth: (r) => `revue probablement rentable : ${lc(r)}`,
     soNot: (r) => `pas de revue : ${lc(r)}`,
+    vRule: (t) => `**Règle : une IA + une vérification exécutée (tests, build, linter) ; une seconde IA seulement quand cette vérification échoue.** ${t}`,
+    vAdd: (p, n, t) => `- ${p} de vos ${n} tâches de modification se terminent sans aucune vérification exécutée ${t}. Avant toute seconde IA, demandez à l'agent de lancer les tests après chaque modification (par exemple une ligne dans CLAUDE.md ou AGENTS.md : « lance les tests après chaque changement »).`,
+    vCond: (f, n, cond, always, t1, t2) => `- La vérification a échoué dans ${f} de vos ${n} tâches de modification ${t1}. Réserver la revue à ces tâches coûterait ${cond}, contre ${always} pour une revue systématique ${t2}.`,
+    vFew: '- Trop peu de tâches de modification pour appliquer la règle à vos sessions.',
     soSignals: (e, f, t) => `- Signaux de résultat relevés : ${e} erreur(s) ou refus d'outils, ${f} correction(s) ratée(s) sur un fichier déjà modifié dans la même tâche. ${t}`,
     soMethod: (m) => `- Méthode : gain espéré = probabilité qu'une revue évite la reprise × reprises observées ; revue jugée rentable si ce gain dépasse ${m} fois son coût, sur au moins 3 tâches.`,
     soBench: (v) => `- Probabilités issues du benchmark Routiva (version ${v}). Elles restent des moyennes : votre cas peut différer.`,
@@ -73,6 +77,7 @@ const S = {
     unverified: (p) => `- ${p} de la valeur repose sur des tarifs non vérifiés (verified: false dans src/prices.json).`,
     unknown: (l) => `- Modèles sans tarif connu, comptés à 0 : ${l}.`,
     unknownItem: (m, n) => `${m} (${n} appels)`,
+    unusable: (src, n) => `- ${src} : ${n} fichier(s) sans compteur de tokens (ancienne version de l'outil ou format inconnu), ignoré(s).`,
     privacy: '- Confidentialité : analyse 100 % locale. Seules des métadonnées sont utilisées (modèle, compteurs de tokens, noms d’outils, horaires, longueur des messages) ; le texte des conversations et le code ne sont ni conservés, ni analysés, ni envoyés.',
     followUp: (d) => `## Suivi de votre configuration du ${d}`,
     applied: (l) => `Recommandations appliquées détectées : ${l}.`,
@@ -112,6 +117,10 @@ const S = {
     soCols: ['Task type', 'Tasks', 'Share of value', 'Avoidable rework', 'Review cost', 'Verdict'],
     soWorth: (r) => `review probably worth it: ${lc(r)}`,
     soNot: (r) => `no review: ${lc(r)}`,
+    vRule: (t) => `**Rule: one AI + an executed check (tests, build, linter); a second AI only when that check fails.** ${t}`,
+    vAdd: (p, n, t) => `- ${p} of your ${n} edit tasks end without any executed check ${t}. Before any second AI, have the agent run the tests after each change (for instance one line in CLAUDE.md or AGENTS.md: "run the tests after every change").`,
+    vCond: (f, n, cond, always, t1, t2) => `- The check failed in ${f} of your ${n} edit tasks ${t1}. Reviewing only those tasks would cost ${cond}, against ${always} for reviewing every task ${t2}.`,
+    vFew: '- Too few edit tasks to apply the rule to your sessions.',
     soSignals: (e, f, t) => `- Outcome signals found: ${e} tool error(s) or refusal(s), ${f} failed fix(es) on a file already edited in the same task. ${t}`,
     soMethod: (m) => `- Method: expected gain = probability that a review avoids the rework × observed rework; a review is judged worth it if this gain exceeds ${m} times its cost, on at least 3 tasks.`,
     soBench: (v) => `- Probabilities from the Routiva benchmark (version ${v}). They remain averages: your case may differ.`,
@@ -141,6 +150,7 @@ const S = {
     unverified: (p) => `- ${p} of the value relies on unverified prices (verified: false in src/prices.json).`,
     unknown: (l) => `- Models with no known price, counted as 0: ${l}.`,
     unknownItem: (m, n) => `${m} (${n} calls)`,
+    unusable: (src, n) => `- ${src}: ${n} file(s) without token counts (older tool version or unknown format), ignored.`,
     privacy: '- Privacy: 100% local analysis. Only metadata is used (model, token counters, tool names, timestamps, message lengths); the text of your conversations and your code are never stored, analyzed or sent.',
     followUp: (d) => `## Follow-up on your configuration from ${d}`,
     applied: (l) => `Applied recommendations detected: ${l}.`,
@@ -151,7 +161,7 @@ const S = {
 };
 
 export function renderReport(res, opts = {}) {
-  const { version = '', billing = {}, diagnostics = [], comparison = null, plans = null, prices = {}, followUp = null, secondOpinion = null, waitlist = null, topN = 8, lang = 'en' } = opts;
+  const { version = '', billing = {}, diagnostics = [], comparison = null, plans = null, prices = {}, followUp = null, secondOpinion = null, waitlist = null, topN = 8, lang = 'en', unusable = {} } = opts;
   const L = S[lang === 'fr' ? 'fr' : 'en'];
   const F = formatters(lang);
   const N = natures(lang);
@@ -234,6 +244,14 @@ export function renderReport(res, opts = {}) {
       p.worth ? L.soWorth(p.review) : L.soNot(p.reason),
     ])));
     out.push('');
+    const v = so.verification;
+    if (v) {
+      out.push(L.vRule(tag('non_prouve')), '');
+      if (v.rule === 'add-verification') out.push(L.vAdd(pct(v.editTasks - v.verifiedTasks, v.editTasks), int(v.editTasks), tag('observe')));
+      else if (v.rule === 'conditional-review') out.push(L.vCond(int(v.failedTasks), int(v.editTasks), amount(v.conditionalReviewCost), amount(v.alwaysReviewCost), tag('observe'), tag('estime')));
+      else out.push(L.vFew);
+      out.push('');
+    }
     out.push(L.soSignals(int(so.toolErrors), int(so.sameFileCycles), tag('observe')));
     out.push(L.soMethod(String(so.margin ?? 1.5).replace('.', lang === 'fr' ? ',' : '.')));
     out.push(so.paramsSource === 'benchmark' ? L.soBench(so.paramsVersion) : L.soHyp(so.paramsVersion));
@@ -288,6 +306,7 @@ export function renderReport(res, opts = {}) {
   out.push(L.simulation);
   if (res.unverifiedValue > 0) out.push(L.unverified(pct(res.unverifiedValue, res.total.value)));
   if (res.unknownModels.length) out.push(L.unknown(res.unknownModels.map((u) => L.unknownItem(u.model, u.calls)).join(', ')));
+  for (const [src, u] of Object.entries(unusable || {})) if (u.files) out.push(L.unusable(src, u.files));
   out.push(L.privacy);
   return out.join('\n');
 }
