@@ -13,6 +13,22 @@ npx github:monmetierfaceia/Routiva
 
 > Status: v0.1 prototype. The report is in English, or in French if your system is set to French (`--lang en|fr` to choose). Tested on synthetic data and on a team member's real Claude Code logs; Codex validated against the public structure of its logs.
 
+## In 60 seconds
+
+1. **Check Node.js** (18.17 or newer): `node --version`. No Node? Install the LTS from [nodejs.org](https://nodejs.org).
+2. **Run it** in any terminal (macOS Terminal, Linux shell, Windows PowerShell or cmd), from any folder:
+   ```bash
+   npx github:monmetierfaceia/Routiva
+   ```
+   npx asks once to install the package (answer `y`). It is downloaded from GitHub and the analysis takes a few seconds.
+3. **Read the report** it prints: where your budget goes, then the main causes and what to change.
+4. **Optional:**
+   - On a Claude or ChatGPT subscription? Add `--billing claude-code=subscription` (or `codex=subscription`) so nothing is shown as spending.
+   - Want the ready-to-paste files? Add `--config ./routiva-config`.
+   - Come back in 7 days and run the same command: Routiva measures what changed.
+
+Nothing found? Routiva tells you where it looked. If your logs live elsewhere (another account, WSL, a container), add `--claude-dir <folder>` or `--codex-dir <folder>`.
+
 ## What you get
 
 1. **Where your budget goes**, by tool, model and type of work: in dollars if you pay per API usage, as a share of your quota if you subscribe.

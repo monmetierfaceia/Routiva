@@ -41,7 +41,7 @@ test('rapport en anglais : titres, étiquettes, aucun reste de français', async
   }
   // Pas de phrase française oubliée (mots fréquents du rapport français).
   for (const fr of [' de la ', 'Constat', 'À faire', 'Fiabilité', 'appels de', ' sur ', 'observé', 'estimé', 'Pour le reste']) assert.ok(!t.includes(fr), `reste de français : « ${fr} »`);
-  assert.match(err.text, /--share-anonymous-stats sends us/);
+  assert.match(err.text, /Help us count real uses with --share-anonymous-stats/);
 });
 
 test('configuration en anglais : explorer.md et README.md ; détection de la reco appliquée', async () => {

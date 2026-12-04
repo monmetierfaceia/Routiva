@@ -88,8 +88,8 @@ test('aucun journal : message clair, pas de plantage', async () => {
   const out = sink();
   const err = sink();
   await run(['--claude-dir', '/nexiste', '--codex-dir', '/nexiste', '--lang', 'fr'], { stdout: out, stderr: err, env: {}, home: mkdtempSync(join(tmpdir(), 'rv-')) });
-  assert.match(out.text, /Aucun appel de modèle/);
-  assert.match(err.text, /Aucun journal trouvé/);
+  assert.match(out.text, /Aucun journal Claude Code ou Codex trouvé/);
+  assert.match(out.text, /--claude-dir <dossier>/);
 });
 
 test('--since', () => {

@@ -13,6 +13,22 @@ npx github:monmetierfaceia/Routiva
 
 > Statut : prototype v0.1. Rapport en français. Testé sur des données synthétiques et sur les journaux Claude Code d'un membre de l'équipe ; Codex validé sur la structure publique de ses journaux.
 
+## En 60 secondes
+
+1. **Vérifiez Node.js** (18.17 ou plus récent) : `node --version`. Pas de Node ? Installez la version LTS depuis [nodejs.org](https://nodejs.org).
+2. **Lancez** dans n'importe quel terminal (Terminal macOS, shell Linux, PowerShell ou cmd sous Windows), depuis n'importe quel dossier :
+   ```bash
+   npx github:monmetierfaceia/Routiva --lang fr
+   ```
+   npx demande une fois d'installer le paquet (répondez `y`). Il est téléchargé depuis GitHub et l'analyse prend quelques secondes.
+3. **Lisez le rapport** affiché : où part votre budget, puis les causes principales et quoi changer.
+4. **En option :**
+   - Abonné à Claude ou ChatGPT ? Ajoutez `--billing claude-code=abonnement` (ou `codex=abonnement`) : rien ne sera présenté comme une dépense.
+   - Besoin des fichiers prêts à coller ? Ajoutez `--config ./routiva-config`.
+   - Revenez dans 7 jours avec la même commande : Routiva mesure ce qui a changé.
+
+Rien trouvé ? Routiva indique où il a cherché. Si vos journaux sont ailleurs (autre compte, WSL, conteneur), ajoutez `--claude-dir <dossier>` ou `--codex-dir <dossier>`.
+
 ## Ce que vous obtenez
 
 1. **Où part votre budget**, par outil, modèle et type de travail, en dollars si vous payez à l'API, en part de quota si vous êtes abonné.
