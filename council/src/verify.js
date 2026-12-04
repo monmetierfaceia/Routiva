@@ -15,7 +15,7 @@ export async function evidenceFor(task, text) {
       .join(' ; ');
     return `tests d'exemple : ${r.passed}/${r.total} réussis${fails ? ` — échecs : ${fails}` : ''}`;
   }
-  if (task.type === 'math') {
+  if (task.type === 'math' || task.type === 'data') {
     const script = extractVerification(text);
     if (!script) return 'aucun script de vérification fourni.';
     const r = await runPython(script, { timeoutMs: 5000 });

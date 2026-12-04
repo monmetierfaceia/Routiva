@@ -12,7 +12,7 @@ export async function grade(task, text) {
   }
   const final = extractFinal(text);
   if (final == null) return { correct: false, detail: 'pas de RÉPONSE FINALE' };
-  if (task.type === 'math') {
+  if (task.type === 'math' || task.type === 'data') {
     const got = toNumber(final);
     const exp = toNumber(task.answer);
     const ok = got != null && Math.abs(got - exp) <= 1e-9 * Math.max(1, Math.abs(exp));

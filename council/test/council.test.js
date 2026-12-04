@@ -9,7 +9,7 @@ import { mcnemar, wilson, bootstrapDiff } from '../src/stats.js';
 import { estimate } from '../src/cost.js';
 import { runPython } from '../src/sandbox.js';
 
-const tasks = loadTasks(['bench/tasks/math.jsonl', 'bench/tasks/code.jsonl', 'bench/tasks/facts.jsonl']);
+const tasks = loadTasks(['bench/tasks/math.jsonl', 'bench/tasks/data.jsonl', 'bench/tasks/code.jsonl', 'bench/tasks/facts.jsonl']);
 const math = tasks.find((t) => t.type === 'math');
 const fact = tasks.find((t) => t.type === 'fact');
 
@@ -23,9 +23,9 @@ test('extraction et normalisation des réponses', () => {
   assert.equal(answerKey(math, '6/8'), answerKey(math, '0,75'));
 });
 
-test('jeu de tâches : 40 maths, 20 code, 30 faits, identifiants uniques', () => {
+test('jeu de tâches : 39 calculs, 15 données, 30 code, 30 faits, identifiants uniques', () => {
   const n = (ty) => tasks.filter((t) => t.type === ty).length;
-  assert.deepEqual([n('math'), n('code'), n('fact')], [40, 20, 30]);
+  assert.deepEqual([n('math'), n('data'), n('code'), n('fact')], [39, 15, 30, 30]);
   assert.equal(new Set(tasks.map((t) => t.id)).size, tasks.length);
 });
 
@@ -84,7 +84,7 @@ test('runOne produit tous les bras attendus, notés automatiquement', async () =
   const cfg = { participants: ['mock:a', 'mock:b', 'mock:c'], arbiter: 'mock:z', selfConsistency: { model: 'mock:a', n: 3 }, ablationNoEvidence: true };
   const rows = await runOne(reg, math, 0, cfg);
   const arms = rows.map((r) => r.arm);
-  for (const a of ['seul:mock:a', 'seul+verif:mock:a', 'vote-modeles', 'auto-coherence3:mock:a', 'cross-review', 'council', 'council-adaptatif', 'council-sans-verif']) assert.ok(arms.includes(a), a);
+  for (const a of ['seul:mock:a', 'seul+verif:mock:a', 'escalade', 'vote-modeles', 'auto-coherence3:mock:a', 'cross-review', 'council', 'council-adaptatif', 'council-sans-verif']) assert.ok(arms.includes(a), a);
   assert.ok(rows.every((r) => r.correct));
   const adapt = rows.find((r) => r.arm === 'council-adaptatif');
   assert.equal(adapt.calls, 3, 'unanimité → pas de débat, coût = 3 appels');
@@ -184,4 +184,26 @@ test('normalisation : tirets Unicode (bug de notation constaté au pilote)', asy
   const { normText } = await import('../src/answer.js');
   assert.equal(normText('Nour‑Sultan.'), normText('Nour-Sultan'));
   assert.equal(normText('Oulan–Bator'), normText('Oulan-Bator'));
+});
+
+test('réponses des tâches de données recoupées par un calcul Python indépendant', async () => {
+  const { spawnSync } = await import('node:child_process');
+  const r = spawnSync('python3', ['-I', 'bench/check-data.py'], { encoding: 'utf8' });
+  assert.equal(r.status, 0, r.stdout + r.stderr);
+});
+
+test('escalade : 2e IA seulement si la vérification de la 1re échoue', async () => {
+  const good = `RÉPONSE FINALE : ${math.answer}\nVÉRIFICATION :\n\`\`\`python\nprint(${math.answer})\n\`\`\``;
+  const client = new MockClient(() => good);
+  const reg = new Registry({ mock: client });
+  const cfg = { participants: ['mock:a', 'mock:b', 'mock:c'], arbiter: 'mock:z' };
+  const rows = await runOne(reg, math, 0, cfg);
+  const esc = rows.find((r) => r.arm === 'escalade');
+  assert.equal(esc.escalated, false);
+  assert.equal(esc.calls, 1);
+  const client2 = new MockClient(() => `RÉPONSE FINALE : ${math.answer}`); // pas de script → vérification échouée
+  const rows2 = await runOne(new Registry({ mock: client2 }), math, 0, cfg);
+  const esc2 = rows2.find((r) => r.arm === 'escalade');
+  assert.equal(esc2.escalated, true);
+  assert.equal(esc2.calls, 3);
 });

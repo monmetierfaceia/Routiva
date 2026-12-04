@@ -4,7 +4,7 @@ import { rng } from './modes.js';
 
 function findTask(tasks, messages) {
   const user = messages.find((m) => m.role === 'user')?.content || '';
-  return tasks.find((t) => user.includes(t.prompt.slice(0, 80)));
+  return tasks.find((t) => user.includes(t.prompt));
 }
 
 function solveText(task, correct, rand) {
@@ -12,7 +12,7 @@ function solveText(task, correct, rand) {
     const body = correct ? task.solution : `def ${task.entry}(*args, **kwargs):\n    return None`;
     return `Voici ma solution.\n\`\`\`python\n${body}\n\`\`\``;
   }
-  if (task.type === 'math') {
+  if (task.type === 'math' || task.type === 'data') {
     const wrong = `${Number.parseInt(task.answer, 10) + 1 + Math.floor(rand() * 5)}`;
     const ans = correct ? task.answer : wrong;
     // Un modèle qui se trompe écrit parfois un script juste qui révèle son erreur.

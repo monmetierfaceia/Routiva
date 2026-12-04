@@ -327,6 +327,200 @@ def decode_runs(s):
 """, ["decode_runs('3[a2[c]]x')", "decode_runs('abc')"],
  ["decode_runs('10[z]')", "decode_runs('2[ab]3[c]')", "decode_runs('')", "decode_runs('1[1[1[q]]]')", "decode_runs('x2[y3[z]]w')"])
 
+
+# ---- Lot 2 (4 décembre 2026) : tâches plus dures, pièges dans les tests cachés ----
+
+task("code-21", "max_weight_schedule", "max_weight_schedule(jobs: list[list[int]]) -> int",
+ "Chaque tâche est [début, fin, gain] avec début < fin (entiers). Deux tâches sont compatibles si l'une finit au plus tard quand l'autre commence (fin ≤ début). Renvoie le gain total maximal d'un ensemble de tâches deux à deux compatibles.",
+ """
+import bisect
+def max_weight_schedule(jobs):
+    js = sorted(jobs, key=lambda j: j[1]); ends = [j[1] for j in js]; dp = [0] * (len(js) + 1)
+    for i, (s, e, w) in enumerate(js):
+        k = bisect.bisect_right(ends, s, 0, i)
+        dp[i + 1] = max(dp[i], dp[k] + w)
+    return dp[-1]
+""", ["max_weight_schedule([[1,3,5],[2,5,6],[4,6,5]])", "max_weight_schedule([])"],
+ ["max_weight_schedule([[1,2,1],[2,3,1],[3,4,1]])", "max_weight_schedule([[1,10,5],[1,2,3],[2,3,3],[3,10,3]])", "max_weight_schedule([[0,5,10],[0,5,7]])", "max_weight_schedule([[5,6,2],[1,5,3],[1,6,4]])", "max_weight_schedule([[i, i+3, i % 7 + 1] for i in range(40)])", "max_weight_schedule([[3,5,4],[1,3,2],[1,5,5]])"])
+
+task("code-22", "lru_simulate", "lru_simulate(capacity: int, ops: list[list]) -> list",
+ "Simule un cache LRU de capacité donnée. Opérations : [\"put\", clé, valeur] (insère ou met à jour, la clé devient la plus récente ; si le cache dépasse la capacité, on évince la moins récemment utilisée) et [\"get\", clé] (renvoie la valeur ou -1 ; une lecture réussie rend la clé la plus récente). Renvoie la liste des résultats des « get », dans l'ordre. Capacité 0 : le cache ne garde rien.",
+ """
+from collections import OrderedDict
+def lru_simulate(capacity, ops):
+    c = OrderedDict(); out = []
+    for op in ops:
+        if op[0] == 'put':
+            if capacity == 0: continue
+            k, v = op[1], op[2]
+            if k in c: c.move_to_end(k)
+            c[k] = v
+            if len(c) > capacity: c.popitem(last=False)
+        else:
+            k = op[1]
+            if k in c: c.move_to_end(k); out.append(c[k])
+            else: out.append(-1)
+    return out
+""", ["lru_simulate(2, [['put',1,1],['put',2,2],['get',1],['put',3,3],['get',2],['get',3]])", "lru_simulate(1, [['get',5]])"],
+ ["lru_simulate(0, [['put',1,1],['get',1]])", "lru_simulate(2, [['put',1,1],['put',1,10],['put',2,2],['put',3,3],['get',1],['get',2]])", "lru_simulate(2, [['put',1,1],['put',2,2],['put',1,5],['put',3,3],['get',2],['get',1]])", "lru_simulate(3, [['put','a',1],['get','a'],['put','b',2],['put','c',3],['put','d',4],['get','a'],['get','b']])", "lru_simulate(1, [['put',1,1],['put',2,2],['get',1],['get',2]])"])
+
+task("code-23", "calc", "calc(expr: str) -> int",
+ "Évalue une expression arithmétique entière contenant des entiers positifs, + - * /, des parenthèses, des espaces et le moins unaire (ex. « -(2+3)*-4 »). Priorités usuelles, associativité à gauche. La division est entière et tronque vers zéro. N'utilise ni eval ni exec.",
+ """
+def calc(expr):
+    s = expr.replace(' ', ''); i = 0
+    def num():
+        nonlocal i
+        if s[i] == '(':
+            i += 1; v = add(); i += 1; return v
+        if s[i] in '+-':
+            sg = s[i]; i += 1; v = num(); return -v if sg == '-' else v
+        j = i
+        while i < len(s) and s[i].isdigit(): i += 1
+        return int(s[j:i])
+    def mul():
+        nonlocal i
+        v = num()
+        while i < len(s) and s[i] in '*/':
+            op = s[i]; i += 1; w = num()
+            if op == '*': v *= w
+            else:
+                q = abs(v) // abs(w); v = q if (v >= 0) == (w >= 0) else -q
+        return v
+    def add():
+        nonlocal i
+        v = mul()
+        while i < len(s) and s[i] in '+-':
+            op = s[i]; i += 1; w = mul(); v = v + w if op == '+' else v - w
+        return v
+    return add()
+""", ["calc('1 + 2 * 3')", "calc('-(2+3)*-4')"],
+ ["calc('7/-2')", "calc('-7/2')", "calc('2-3-4')", "calc('100/10/3')", "calc('((((5))))')", "calc('3*(2-(4+1))*-1')", "calc('- -3')", "calc('10 - 2 * 3 + 8 / 4')"])
+
+task("code-24", "longest_k_distinct", "longest_k_distinct(s: str, k: int) -> int",
+ "Renvoie la longueur de la plus longue sous-chaîne contiguë de s contenant au plus k caractères distincts (k ≥ 0).",
+ """
+def longest_k_distinct(s, k):
+    cnt = {}; lo = 0; best = 0
+    for hi, ch in enumerate(s):
+        cnt[ch] = cnt.get(ch, 0) + 1
+        while len(cnt) > k:
+            c = s[lo]; cnt[c] -= 1
+            if not cnt[c]: del cnt[c]
+            lo += 1
+        best = max(best, hi - lo + 1)
+    return best
+""", ["longest_k_distinct('eceba', 2)", "longest_k_distinct('aa', 1)"],
+ ["longest_k_distinct('', 3)", "longest_k_distinct('abc', 0)", "longest_k_distinct('abaccc', 2)", "longest_k_distinct('abcabcabc', 3)", "longest_k_distinct('aabbccdd', 1)", "longest_k_distinct('abacdbbbbbbbbe', 2)"])
+
+task("code-25", "topo_order", "topo_order(n: int, edges: list[list[int]]) -> list[int]",
+ "Les sommets sont 0..n-1 ; une arête [a, b] signifie « a doit venir avant b ». Renvoie l'ordre topologique lexicographiquement le plus petit (on choisit toujours le plus petit sommet disponible), ou une liste vide s'il y a un cycle. Les arêtes peuvent être en double.",
+ """
+import heapq
+def topo_order(n, edges):
+    adj = [set() for _ in range(n)]; indeg = [0] * n
+    for a, b in edges:
+        if b not in adj[a]: adj[a].add(b); indeg[b] += 1
+    h = [v for v in range(n) if indeg[v] == 0]; heapq.heapify(h); out = []
+    while h:
+        v = heapq.heappop(h); out.append(v)
+        for w in adj[v]:
+            indeg[w] -= 1
+            if indeg[w] == 0: heapq.heappush(h, w)
+    return out if len(out) == n else []
+""", ["topo_order(3, [[2,0],[2,1]])", "topo_order(2, [[0,1],[1,0]])"],
+ ["topo_order(4, [])", "topo_order(4, [[3,0],[3,0],[0,1]])", "topo_order(1, [[0,0]])", "topo_order(5, [[4,1],[1,0],[3,0],[2,3]])", "topo_order(6, [[5,2],[5,0],[4,0],[4,1],[2,3],[3,1]])", "topo_order(0, [])"])
+
+task("code-26", "jours_ouvres", "jours_ouvres(debut: str, fin: str) -> int",
+ "Compte les jours ouvrés (lundi à vendredi) entre deux dates « AAAA-MM-JJ », début inclus et fin EXCLUE, en excluant les jours fériés français fixes : 1er janvier, 1er mai, 8 mai, 14 juillet, 15 août, 1er novembre, 11 novembre, 25 décembre, ainsi que le lundi de Pâques (Pâques grégorienne). Si fin ≤ début, renvoie 0.",
+ """
+import datetime
+def _paques(y):
+    a = y % 19; b = y // 100; c = y % 100; d = b // 4; e = b % 4; f = (b + 8) // 25; g = (b - f + 1) // 3
+    h = (19 * a + b - d - g + 15) % 30; i = c // 4; k = c % 4; l = (32 + 2 * e + 2 * i - h - k) % 7
+    m = (a + 11 * h + 22 * l) // 451; mois = (h + l - 7 * m + 114) // 31; jour = (h + l - 7 * m + 114) % 31 + 1
+    return datetime.date(y, mois, jour)
+def jours_ouvres(debut, fin):
+    d = datetime.date.fromisoformat(debut); f = datetime.date.fromisoformat(fin); n = 0
+    fixes = {(1,1),(5,1),(5,8),(7,14),(8,15),(11,1),(11,11),(12,25)}
+    while d < f:
+        if d.weekday() < 5 and (d.month, d.day) not in fixes and d != _paques(d.year) + datetime.timedelta(days=1): n += 1
+        d += datetime.timedelta(days=1)
+    return n
+""", ["jours_ouvres('2026-12-21', '2026-12-28')", "jours_ouvres('2026-01-05', '2026-01-05')"],
+ ["jours_ouvres('2026-04-01', '2026-04-10')", "jours_ouvres('2026-05-01', '2026-05-15')", "jours_ouvres('2027-01-01', '2028-01-01')", "jours_ouvres('2026-03-10', '2026-03-01')", "jours_ouvres('2024-03-25', '2024-04-05')", "jours_ouvres('2026-07-13', '2026-07-18')"])
+
+task("code-27", "osa_distance", "osa_distance(a: str, b: str) -> int",
+ "Distance d'édition « optimal string alignment » : insertions, suppressions, substitutions et transposition de deux caractères ADJACENTS coûtent 1 chacune, une sous-chaîne ne pouvant être modifiée qu'une fois (ex. osa_distance('ca', 'abc') == 3).",
+ """
+def osa_distance(a, b):
+    n, m = len(a), len(b); d = [[0] * (m + 1) for _ in range(n + 1)]
+    for i in range(n + 1): d[i][0] = i
+    for j in range(m + 1): d[0][j] = j
+    for i in range(1, n + 1):
+        for j in range(1, m + 1):
+            c = 0 if a[i-1] == b[j-1] else 1
+            d[i][j] = min(d[i-1][j] + 1, d[i][j-1] + 1, d[i-1][j-1] + c)
+            if i > 1 and j > 1 and a[i-1] == b[j-2] and a[i-2] == b[j-1]:
+                d[i][j] = min(d[i][j], d[i-2][j-2] + 1)
+    return d[n][m]
+""", ["osa_distance('chien', 'chein')", "osa_distance('', 'abc')"],
+ ["osa_distance('ca', 'abc')", "osa_distance('abcdef', 'badcfe')", "osa_distance('kitten', 'sitting')", "osa_distance('abc', 'abc')", "osa_distance('ab', 'ba')", "osa_distance('abcd', 'acbd')"])
+
+task("code-28", "min_coins_limited", "min_coins_limited(amount: int, coins: list[list[int]]) -> int",
+ "Chaque pièce est [valeur, nombre_disponible]. Renvoie le nombre minimal de pièces pour former exactement amount, ou -1 si c'est impossible. amount ≤ 10 000.",
+ """
+def min_coins_limited(amount, coins):
+    INF = float('inf'); dp = [0] + [INF] * amount
+    for v, c in coins:
+        k = 1
+        while c > 0:
+            take = min(k, c); val = v * take
+            for x in range(amount, val - 1, -1):
+                if dp[x - val] + take < dp[x]: dp[x] = dp[x - val] + take
+            c -= take; k *= 2
+    return -1 if dp[amount] == INF else dp[amount]
+""", ["min_coins_limited(11, [[5,1],[2,5],[1,1]])", "min_coins_limited(3, [[2,3]])"],
+ ["min_coins_limited(0, [])", "min_coins_limited(30, [[25,1],[10,3],[1,0]])", "min_coins_limited(12, [[7,1],[5,1],[1,10]])", "min_coins_limited(100, [[1,99]])", "min_coins_limited(6, [[4,1],[3,2]])", "min_coins_limited(9999, [[1,10000],[7,500],[13,300]])"])
+
+task("code-29", "parse_csv_line", "parse_csv_line(line: str) -> list[str]",
+ "Découpe une ligne CSV (séparateur virgule) en champs. Un champ peut être entre guillemets doubles ; dans un champ entre guillemets, la virgule est un caractère normal et « \"\" » représente un guillemet. Les espaces sont conservés tels quels. Une ligne vide donne [''].",
+ """
+def parse_csv_line(line):
+    out = []; cur = ''; i = 0; q = False
+    while i < len(line):
+        ch = line[i]
+        if q:
+            if ch == '"':
+                if i + 1 < len(line) and line[i + 1] == '"': cur += '"'; i += 1
+                else: q = False
+            else: cur += ch
+        else:
+            if ch == '"': q = True
+            elif ch == ',': out.append(cur); cur = ''
+            else: cur += ch
+        i += 1
+    out.append(cur)
+    return out
+""", ["parse_csv_line('a,b,c')", "parse_csv_line('\"x,y\",z')"],
+ ["parse_csv_line('')", "parse_csv_line(',')", "parse_csv_line('\"il dit \"\"oui\"\"\",2')", "parse_csv_line(' a , b ')", "parse_csv_line('\"\",\"\"')", "parse_csv_line('1,\"a,b,c\",\"\"\"\"')"])
+
+task("code-30", "next_palindrome", "next_palindrome(n: str) -> str",
+ "n est un entier positif écrit en décimal (jusqu'à 200 chiffres, sans zéro de tête). Renvoie, sous forme de chaîne, le plus petit palindrome décimal STRICTEMENT supérieur à n.",
+ """
+def next_palindrome(n):
+    L = len(n)
+    def mirror(s):
+        h = s[:(L + 1) // 2]
+        return h + h[:L // 2][::-1]
+    m = mirror(n)
+    if int(m) > int(n): return m
+    h = str(int(n[:(L + 1) // 2]) + 1)
+    if len(h) > (L + 1) // 2: return '1' + '0' * (L - 1) + '1'
+    return h + h[:L // 2][::-1]
+""", ["next_palindrome('123')", "next_palindrome('99')"],
+ ["next_palindrome('9')", "next_palindrome('1')", "next_palindrome('808')", "next_palindrome('1991')", "next_palindrome('12921')", "next_palindrome('999999999999999999999999')", "next_palindrome('1234567890987654320')"])
+
 def build():
     out = []
     for t in TASKS:

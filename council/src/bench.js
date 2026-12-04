@@ -3,7 +3,7 @@
 // vote et council isole donc l'apport de la critique + de l'arbitrage.
 import { appendFileSync, readFileSync } from 'node:fs';
 import { grade } from './grade.js';
-import { council, crossReview, selfCheck, solve, unanimous, vote } from './modes.js';
+import { council, crossReview, evidenceFails, selfCheck, solve, unanimous, vote } from './modes.js';
 import { parseModelRef } from './providers.js';
 
 export function loadTasks(paths) {
@@ -79,7 +79,13 @@ export async function runOne(reg, task, rep, cfg) {
   if (cfg.crossReview !== false) {
     const s = log.length;
     const cr = await crossReview(reg, task, { first: indep[0], reviewer: P[1], arbiter, cacheKey: key });
-    rows.push({ arm: 'cross-review', text: cr.text, use: add(indepUse[0], usageOf(log, s, log.length)) });
+    const crExtra = usageOf(log, s, log.length);
+    rows.push({ arm: 'cross-review', text: cr.text, use: add(indepUse[0], crExtra) });
+
+    // 4 bis. Escalade (pré-enregistrée, amendement 6) : une IA ; si la vérification système de SA réponse
+    // échoue, on passe à la relecture croisée ; sinon on garde la réponse de l'IA seule.
+    const fails = evidenceFails(task, indep[0]);
+    rows.push({ arm: 'escalade', text: fails ? cr.text : indep[0].text, use: fails ? add(indepUse[0], crExtra) : indepUse[0], escalated: fails });
   }
 
   // 5. Council (1 tour) et sa variante adaptative (débat seulement en cas de désaccord)
@@ -109,7 +115,7 @@ export async function runOne(reg, task, rep, cfg) {
   const out = [];
   for (const r of rows) {
     const g = await grade(task, r.text);
-    out.push({ task: task.id, type: task.type, rep, arm: r.arm, correct: g.correct, detail: g.detail, ...r.use, ...(r.unanimous != null ? { unanimous: r.unanimous } : {}), ...(r.retried != null ? { retried: r.retried } : {}) });
+    out.push({ task: task.id, type: task.type, rep, arm: r.arm, correct: g.correct, detail: g.detail, ...r.use, ...(r.unanimous != null ? { unanimous: r.unanimous } : {}), ...(r.retried != null ? { retried: r.retried } : {}), ...(r.escalated != null ? { escalated: r.escalated } : {}) });
   }
   return out;
 }

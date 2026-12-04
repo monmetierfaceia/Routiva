@@ -58,7 +58,7 @@ export function normText(s) {
 // Clé de regroupement : deux réponses « identiques » au sens du type de tâche.
 export function answerKey(task, final) {
   if (final == null) return null;
-  if (task.type === 'math') {
+  if (task.type === 'math' || task.type === 'data') {
     const n = toNumber(final);
     return n == null ? `txt:${normText(final)}` : `num:${+n.toPrecision(12)}`;
   }

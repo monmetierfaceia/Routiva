@@ -117,7 +117,31 @@ Le pilote relancé (13 tâches traitées avant épuisement du quota journalier d
 
 En relisant les cas départageants du pilote, la notation des questions factuelles ne reconnaissait pas les tirets Unicode (« Nour‑Sultan » écrit avec U+2011). Corrigé et testé ; les 30 tâches ont été renotées à partir des mêmes réponses (cache), sans nouvel appel. Les variantes acceptées pré-enregistrées n'ont pas changé. Résultats : [resultats-pilote.md](resultats-pilote.md).
 
-## 12. Limites connues
+## 12. Amendement 6 — 4 décembre 2026, AVANT le benchmark complet : la règle d'escalade
+
+Le pilote a suggéré une politique, découverte après coup. Elle est ici **pré-enregistrée** pour être testée honnêtement sur des tâches nouvelles.
+
+**Bras `escalade`** : une seule IA (le modèle de référence) répond. Le système exécute sa vérification (tests d'exemple pour le code, script de calcul pour les calculs et les données). Si la vérification **réussit**, on garde cette réponse (1 appel). Si elle **échoue** (test raté, script absent, en erreur ou incohérent avec la réponse), on passe à la relecture croisée : une 2e IA relit, l'arbitre consolide (3 appels au total). Pour les questions factuelles, aucune vérification n'existe : l'escalade n'a jamais lieu.
+
+| Code | Hypothèse | Confirmée si |
+|---|---|---|
+| **H7** | escalade > IA seule | IC 95 % de l'écart entièrement > 0 |
+| **H8** | escalade non inférieure à la relecture systématique, pour moins de la moitié de son coût | borne basse de l'IC 95 % de (escalade − relecture) > −5 pts **et** tokens moyens de l'escalade < 50 % de ceux de la relecture |
+
+Si H7 et H8 sont confirmées : c'est la règle que Routiva Audit pourra recommander (« ajoutez une vérification exécutable ; ne payez une 2e IA que quand elle échoue »). Si H7 seule : la règle améliore la qualité mais coûte trop. Si aucune : on ne la recommande pas.
+
+**Nouvelles tâches** (graine 20261204, toutes recalculées par un second programme ou par leur solution de référence) :
+
+| Lot | Nombre | Nouveauté |
+|---|---|---|
+| Calcul | 39 (13 gabarits × 3) | 5 nouveaux gabarits de calcul exact : nombre de diviseurs, Fibonacci modulo, nombres premiers dans un intervalle, jours entre deux dates, écriture en base 7 |
+| Données | 15 (3 gabarits × 5) | **Nouveau type** : analyse d'un tableau CSV fourni (chiffre d'affaires filtré, médiane, comptage conditionnel) |
+| Code | 30 | 10 nouvelles tâches plus dures (ordonnancement pondéré, cache LRU, analyseur d'expressions, tri topologique, jours ouvrés français avec lundi de Pâques, distance d'édition, monnaie à pièces limitées, CSV avec guillemets, palindrome suivant à 200 chiffres) |
+| Faits | 30 | inchangé |
+
+**Bras retirés** pour tenir dans les quotas gratuits (200 000 tokens/jour par modèle sur Groq), car déjà tranchés au pilote : auto-cohérence (aucun apport) et council sans vérification (ablation). **Répétitions** : 1 sur les 114 tâches (le nombre de tâches pèse plus que les répétitions pour la puissance) ; une 2e si les quotas le permettent, analysée séparément.
+
+## 13. Limites connues
 
 - Modèles gratuits uniquement : les résultats peuvent différer sur des modèles de pointe.
 - Questions factuelles sans recherche de sources en v0 : la vérification « par sources » n'est pas testée.

@@ -4,8 +4,8 @@
 import { writeFileSync } from 'node:fs';
 import { rng } from '../src/modes.js';
 
-const seed = Number(process.argv[2] || 20261203);
-const perTemplate = Number(process.argv[3] || 5);
+const seed = Number(process.argv[2] || 20261204);
+const perTemplate = Number(process.argv[3] || 3);
 const R = rng(seed);
 const int = (a, b) => a + Math.floor(R() * (b - a + 1));
 const gcd = (a, b) => (b ? gcd(b, a % b) : a);
@@ -75,6 +75,43 @@ const T = [
       prompt: `Une cuve vide de ${v} litres est remplie par un robinet A (${a} L/min). Une fuite fait perdre ${fuite} L/min dès le début. Après ${t1} minutes, on ouvre aussi un robinet B (${b} L/min). Au bout de combien de minutes (depuis le début) la cuve est-elle pleine ?`,
       answer: Number.isInteger(total) ? total : `${total * 4}/4`,
     };
+  },
+  // 9. Nombre de diviseurs d'un grand entier (factorisation choisie)
+  () => {
+    const primes = [2, 3, 5, 7, 11, 13, 17, 19, 23, 29, 31, 37, 41, 43, 47];
+    let n = 1n, d = 1;
+    const used = new Set();
+    while (used.size < 4) used.add(primes[int(0, primes.length - 1)]);
+    for (const p of used) { const e = int(1, 6); n *= BigInt(p) ** BigInt(e); d *= e + 1; }
+    return { prompt: `Combien l'entier ${n} possède-t-il de diviseurs positifs ?`, answer: d };
+  },
+  // 10. Fibonacci modulo
+  () => {
+    const n = int(5000, 200000), m = int(1000, 99999);
+    let a = 0, b = 1;
+    for (let i = 0; i < n; i++) { const t = (a + b) % m; a = b; b = t; }
+    return { prompt: `Soit F(0) = 0, F(1) = 1 et F(n) = F(n−1) + F(n−2). Quel est le reste de F(${n}) dans la division par ${m} ?`, answer: a };
+  },
+  // 11. Nombres premiers dans un intervalle
+  () => {
+    const a = int(10000, 900000), b = a + int(2000, 20000);
+    const isP = (x) => { if (x < 2) return false; for (let d = 2; d * d <= x; d++) if (x % d === 0) return false; return true; };
+    let k = 0;
+    for (let x = a; x <= b; x++) if (isP(x)) k++;
+    return { prompt: `Combien y a-t-il de nombres premiers entre ${a} et ${b} (inclus) ?`, answer: k };
+  },
+  // 12. Jours entre deux dates
+  () => {
+    const d1 = Date.UTC(int(1900, 2000), int(0, 11), int(1, 28));
+    const d2 = d1 + int(5000, 60000) * 86400000;
+    const f = (t) => { const d = new Date(t); return `${String(d.getUTCDate()).padStart(2, '0')}/${String(d.getUTCMonth() + 1).padStart(2, '0')}/${d.getUTCFullYear()}`; };
+    return { prompt: `Combien de jours séparent le ${f(d1)} du ${f(d2)} (calendrier grégorien ; on compte le nombre de jours à ajouter à la première date pour obtenir la seconde) ?`, answer: Math.round((d2 - d1) / 86400000) };
+  },
+  // 13. Écriture en base 7 : somme des chiffres
+  () => {
+    const N = BigInt(int(1, 9)) * 10n ** BigInt(int(12, 18)) + BigInt(int(1, 999999999));
+    const s = [...N.toString(7)].reduce((t, c) => t + Number(c), 0);
+    return { prompt: `On écrit l'entier ${N} en base 7. Quelle est la somme de ses chiffres (en base 7) ?`, answer: s };
   },
 ];
 

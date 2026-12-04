@@ -3,7 +3,7 @@
 //   routiva-council check                         clés présentes, accès réseau aux fournisseurs
 //   routiva-council models <fournisseur>          modèles proposés par un fournisseur (via sa clé)
 //   routiva-council ask "question" [--mode quick|cross|council|debate] [--trace]
-//   routiva-council bench --config bench/config.json [--limit N] [--types math,code,fact] [--dry-run]
+//   routiva-council bench --config bench/config.json [--limit N] [--types math,data,code,fact] [--dry-run]
 //   routiva-council report <résultats.jsonl> --config bench/config.json
 import { readFileSync, writeFileSync, mkdirSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
@@ -83,7 +83,7 @@ async function main() {
   if (cmd === 'bench') {
     const cfgPath = opt('config', join(ROOT, 'bench', 'config.json'));
     const cfg = JSON.parse(readFileSync(cfgPath, 'utf8'));
-    const types = opt('types', 'math,code,fact').split(',');
+    const types = opt('types', 'math,data,code,fact').split(',');
     let tasks = loadTasks(cfg.tasks.map((t) => join(ROOT, t))).filter((t) => types.includes(t.type));
     const limit = Number(opt('limit', 0));
     if (limit) {

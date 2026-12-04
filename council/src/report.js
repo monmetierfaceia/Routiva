@@ -80,6 +80,8 @@ export function renderReport(rows, cfg, { simulated = false } = {}) {
     ['H4 adaptatif ≥ vote (coût moindre que council)', 'vote-modeles', 'council-adaptatif'],
     ['H5 IA seule + vérification > IA seule', ref, `seul+verif:${cfg.participants[0]}`],
     ['H6 council > IA seule + vérification', `seul+verif:${cfg.participants[0]}`, 'council'],
+    ['H7 escalade > IA seule', ref, 'escalade'],
+    ['H8 escalade non inférieure à la relecture systématique (marge −5 pts)', 'cross-review', 'escalade'],
   ];
   const sc = [...byArm(ok).keys()].find((a) => a.startsWith('auto-coherence'));
   if (sc) hyps.push(['E1 council > auto-cohérence (calcul comparable)', sc, 'council']);
@@ -90,6 +92,12 @@ export function renderReport(rows, cfg, { simulated = false } = {}) {
   }
   L.push('');
   const ad = ok.filter((r) => r.arm === 'council-adaptatif');
+  const esc = ok.filter((r) => r.arm === 'escalade');
+  const crs = ok.filter((r) => r.arm === 'cross-review');
+  if (esc.length && crs.length) {
+    const tok = (rs) => rs.reduce((t, r) => t + r.input + r.output, 0) / rs.length;
+    L.push(`Escalade : 2e IA appelée dans ${pct(esc.filter((r) => r.escalated).length / esc.length)} des cas ; coût en tokens = ${pct(tok(esc) / tok(crs))} de la relecture systématique (H8 exige aussi < 50 %).`, '');
+  }
   if (ad.length) L.push(`Unanimité des réponses indépendantes (débat évité en mode adaptatif) : ${pct(ad.filter((r) => r.unanimous).length / ad.length)}.`, '');
   L.push(...renderSignals(ok, cfg.participants[0]), '');
   L.push('Lecture : une hypothèse n\'est confirmée que si l\'IC 95 % de l\'écart est entièrement au-dessus de 0. Avec moins de ~100 tâches, le test est exploratoire (puissance insuffisante pour un écart < 10 pts).');

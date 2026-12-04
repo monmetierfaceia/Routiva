@@ -69,7 +69,7 @@ export function unanimous(task, cands) {
 export function evidenceFails(task, c) {
   if (!c.evidence) return false;
   if (task.type === 'code') return !/tests d'exemple : (\d+)\/\1 réussis/.test(c.evidence);
-  if (task.type === 'math') return !/cohérent avec/.test(c.evidence);
+  if (task.type === 'math' || task.type === 'data') return !/cohérent avec/.test(c.evidence);
   return false;
 }
 

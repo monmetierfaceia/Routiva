@@ -3,6 +3,9 @@
 
 const FORMAT = {
   math: 'Termine par une ligne « RÉPONSE FINALE : <nombre> » (nombre seul, fraction irréductible si non entier). Ajoute ensuite un bloc « VÉRIFICATION : » contenant un court script Python qui recalcule la réponse et l\'affiche avec print().',
+  get data() {
+    return this.math;
+  },
   fact: 'Réponds de façon concise. Termine par une ligne « RÉPONSE FINALE : <réponse courte> ».',
   code: 'Donne la solution complète dans UN SEUL bloc ```python``` final (la fonction demandée, sans exemple d\'utilisation ni lecture d\'entrée).',
 };

@@ -33,10 +33,39 @@ def solve(t):
         v, a, f, t1, b = n[0], n[1], n[2], n[3], n[4]
         return t1 + Fraction(v - (a - f) * t1, a + b - f)
 
+def solve_new(t):
+    p, k = t["prompt"], t["template"]
+    n = list(map(int, re.findall(r"\d+", p)))
+    if k == 9:
+        N = n[0]; d = 1; x = N; q = 2
+        while q * q <= x:
+            e = 0
+            while x % q == 0: x //= q; e += 1
+            d *= e + 1; q += 1
+        return d * (2 if x > 1 else 1)
+    if k == 10:
+        idx, m = n[-2], n[-1]
+        a, b = 0, 1
+        for _ in range(idx): a, b = b, (a + b) % m
+        return a
+    if k == 11:
+        lo, hi = n[0], n[1]
+        sieve = bytearray([1]) * (hi + 1); sieve[0:2] = b"\x00\x00"
+        for i in range(2, int(hi ** 0.5) + 1):
+            if sieve[i]: sieve[i*i::i] = bytearray(len(sieve[i*i::i]))
+        return sum(sieve[lo:hi + 1])
+    if k == 12:
+        d1 = datetime.date(n[2], n[1], n[0]); d2 = datetime.date(n[5], n[4], n[3])
+        return (d2 - d1).days
+    if k == 13:
+        N = n[0]; s = 0
+        while N: s += N % 7; N //= 7
+        return s
+
 bad = 0
 for line in (pathlib.Path(__file__).parent / "tasks" / "math.jsonl").read_text().splitlines():
     t = json.loads(line)
-    got = solve(t)
+    got = solve(t) if t["template"] <= 8 else solve_new(t)
     if Fraction(str(got)) != Fraction(t["answer"]):
         bad += 1; print("ÉCART", t["id"], t["answer"], got)
 print(f"{'OK' if not bad else 'ÉCHEC'} : {bad} écart(s)")
