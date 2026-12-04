@@ -101,6 +101,8 @@ export async function sendPayload(payload, { env = process.env, fetchImpl = glob
 // Sans point de collecte configuré : le signal peut être partagé à la main, via un ticket GitHub
 // pré-rempli que l'utilisateur relit puis envoie lui-même. Gratuit, sans serveur, sans clé.
 // Le ticket est public et lié au compte GitHub de son auteur : le CLI le dit avant le lien.
+// Pas de paramètre template : GitHub pourrait ignorer le corps pré-rempli. Le comptage repère le
+// marqueur ; l'étiquette n'est posée que si l'auteur en a le droit.
 export const SIGNAL_REPO = 'monmetierfaceia/Routiva';
 export const SIGNAL_LABEL = 'usage-signal';
 export const SIGNAL_MARKER = '<!-- routiva-usage-signal -->';
@@ -114,7 +116,7 @@ export function issueUrl(payload, { repo = SIGNAL_REPO } = {}) {
     JSON.stringify(payload, null, 2),
     '```',
   ].join('\n');
-  const q = new URLSearchParams({ template: 'usage-signal.md', title: `Usage signal v${payload.version || '?'}`, labels: SIGNAL_LABEL, body });
+  const q = new URLSearchParams({ title: `Usage signal v${payload.version || '?'}`, labels: SIGNAL_LABEL, body });
   return `https://github.com/${repo}/issues/new?${q.toString()}`;
 }
 

@@ -17,6 +17,7 @@ const S = {
     listSep: ' ; ',
     noCalls: 'Aucun appel de modèle trouvé dans les journaux analysés. Vérifiez la période (--since) ou les dossiers (--claude-dir, --codex-dir).',
     period: (a, b, s, c, t) => `Période ${a} → ${b} : **${s} sessions**, **${c} appels de modèle** ${t}`,
+    fewCalls: (n) => `> Seulement ${n} appels analysés : les chiffres ci-dessous sont fragiles. Relancez après quelques sessions de plus (ou --since all).`,
     budget: '## Où part votre budget',
     valueLabel: {
       api: 'coût API estimé',
@@ -84,6 +85,7 @@ const S = {
     listSep: '; ',
     noCalls: 'No model calls found in the logs analyzed. Check the period (--since) or the folders (--claude-dir, --codex-dir).',
     period: (a, b, s, c, t) => `Period ${a} → ${b}: **${s} sessions**, **${c} model calls** ${t}`,
+    fewCalls: (n) => `> Only ${n} calls analyzed: the figures below are fragile. Run again after a few more sessions (or with --since all).`,
     budget: '## Where your budget goes',
     valueLabel: {
       api: 'estimated API cost',
@@ -172,6 +174,7 @@ export function renderReport(res, opts = {}) {
     return out.join('\n');
   }
   out.push(L.period(day(res.period.first), day(res.period.last), int(res.sessionCount), int(res.callCount), tag('observe')), '');
+  if (res.meetsMinCalls === false) out.push(L.fewCalls(int(res.callCount)), '');
 
   if (followUp) out.push(...renderFollowUp(followUp, L), '');
 

@@ -73,25 +73,29 @@ const MSG = {
     forgot: (d) => `Routiva local data deleted (${d}).\n`,
     badSource: (v, ids) => `invalid --source: "${v}" (${ids} or all)`,
     written: (f) => `Report written to ${f}\n`,
-    noLogs: (d) => `No logs found. Folders searched: ${d}\n`,
+    noLogsAtAll: (where) => `No Claude Code or Codex logs found on this computer.\n\nRoutiva reads the logs these tools already write on your machine. It looked in:\n${where}\n\n- You use them under another account, in WSL, a container or a custom folder? Point to it: --claude-dir <folder> or --codex-dir <folder>.\n- Not used them yet? Do a few sessions with Claude Code or Codex, then run this command again.\n`,
+    nothingInPeriod: (n, since) => `Found ${n} log file(s), but none from the period analyzed (--since ${since}).\nTry: --since all\n`,
+    noCallsInFiles: (n) => `Read ${n} log file(s) but recognized no model call in them.\nThe log format may have changed. Please tell us at https://github.com/monmetierfaceia/Routiva/issues (no need to attach your logs: say which tool and version you use).\n`,
     config: (d, readme) => `Routing configuration written to ${d} (read ${readme} before applying it).\nRun routiva-audit again in 7 days: it will measure the real effect of the change.\n`,
     signal: 'Anonymous signal:',
     sent: 'Thanks: anonymous signal sent.\n',
     notSent: (r) => `Anonymous signal not sent (${r}).\n`,
     viaGithub: (u) => `Nothing was sent automatically. To share this signal, open the link below: it prepares a GitHub issue that you review and submit yourself.\nThe issue is public and linked to your GitHub account; its content is only the signal above.\n${u}\n`,
-    hint: '\nUseful? --share-anonymous-stats sends us an anonymous signal (no session data). --show-anonymous-stats shows it first.\n',
+    hint: '\nFound this useful? Help us count real uses with --share-anonymous-stats: it shows a small anonymous signal (ranges only) and a link you can choose to submit. Nothing is sent automatically.\n',
   },
   fr: {
     forgot: (d) => `Données locales de Routiva supprimées (${d}).\n`,
     badSource: (v, ids) => `--source invalide : « ${v} » (${ids} ou all)`,
     written: (f) => `Rapport écrit dans ${f}\n`,
-    noLogs: (d) => `Aucun journal trouvé. Dossiers cherchés : ${d}\n`,
+    noLogsAtAll: (where) => `Aucun journal Claude Code ou Codex trouvé sur cet ordinateur.\n\nRoutiva lit les journaux que ces outils écrivent déjà sur votre machine. Dossiers cherchés :\n${where}\n\n- Vous les utilisez sous un autre compte, dans WSL, un conteneur ou un dossier personnalisé ? Indiquez-le : --claude-dir <dossier> ou --codex-dir <dossier>.\n- Pas encore utilisés ? Faites quelques sessions avec Claude Code ou Codex, puis relancez cette commande.\n`,
+    nothingInPeriod: (n, since) => `${n} fichier(s) de journal trouvé(s), mais aucun sur la période analysée (--since ${since}).\nEssayez : --since all\n`,
+    noCallsInFiles: (n) => `${n} fichier(s) de journal lu(s), sans aucun appel de modèle reconnu.\nLe format des journaux a peut-être changé. Signalez-le sur https://github.com/monmetierfaceia/Routiva/issues (inutile de joindre vos journaux : indiquez l'outil et sa version).\n`,
     config: (d, readme) => `Configuration de routage écrite dans ${d} (lire ${readme} avant de l'appliquer).\nRelancez routiva-audit dans 7 jours : il mesurera l'effet réel du changement.\n`,
     signal: 'Signal anonyme :',
     sent: 'Merci : signal anonyme envoyé.\n',
     notSent: (r) => `Signal anonyme non envoyé (${r}).\n`,
     viaGithub: (u) => `Rien n'a été envoyé automatiquement. Pour partager ce signal, ouvrez le lien ci-dessous : il prépare un ticket GitHub que vous relisez et envoyez vous-même.\nLe ticket est public et lié à votre compte GitHub ; il ne contient que le signal ci-dessus.\n${u}\n`,
-    hint: '\nUtile ? --share-anonymous-stats nous envoie un signal anonyme (aucune donnée de session). --show-anonymous-stats le montre d’abord.\n',
+    hint: '\nUtile ? Aidez-nous à compter les vraies utilisations avec --share-anonymous-stats : il affiche un petit signal anonyme (des tranches seulement) et un lien que vous choisissez d’envoyer ou non. Rien n’est envoyé automatiquement.\n',
   },
 };
 
@@ -193,6 +197,13 @@ export async function run(argv, { env = process.env, stdout = process.stdout, st
   if (values.json) {
     const { calls: _omit, ...summary } = res;
     stdout.write(JSON.stringify({ version: VERSION, lang, filesScanned: files, billing, pricesChecked: prices.checked, natures: { value: Object.fromEntries(Object.entries(billing).map(([k, v]) => [k, v === 'abonnement' ? 'abonnement' : 'estime'])), simulated: 'simule', comparison: 'constate', counts: 'observe', plansApiMonthly: 'estime' }, ...summary, diagnostics, plans, secondOpinion, followUp, comparison, configs }, null, 2) + '\n');
+  } else if (res.callCount === 0) {
+    // Rien à analyser : expliquer pourquoi, et quoi faire, au lieu d'un rapport vide.
+    const everFiles = files || ADAPTERS.filter((a) => sources.includes(a.id)).reduce((n, a) => n + a.discover(dirsBySource[a.id], 0).length, 0);
+    const where = ADAPTERS.filter((a) => sources.includes(a.id)).map((a) => `- ${a.label}: ${dirsBySource[a.id].join(', ')}`).join('\n');
+    const msg = files > 0 ? M.noCallsInFiles(files) : everFiles > 0 ? M.nothingInPeriod(everFiles, values.since) : M.noLogsAtAll(where);
+    stdout.write(`# Routiva Audit v${VERSION}\n\n${msg}`);
+    return 0;
   } else {
     const report = renderReport(res, { version: VERSION, billing, diagnostics, comparison, plans, prices, followUp, secondOpinion, waitlist, lang });
     stdout.write(report + '\n');
@@ -200,7 +211,6 @@ export async function run(argv, { env = process.env, stdout = process.stdout, st
       writeFileSync(resolve(values.out), report + '\n');
       stderr.write(M.written(resolve(values.out)));
     }
-    if (files === 0) stderr.write(M.noLogs(Object.values(dirsBySource).flat().join(', ')));
   }
   const configWritten = Boolean(values.config && configs.length);
   if (configWritten) {
