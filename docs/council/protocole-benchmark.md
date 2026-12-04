@@ -113,7 +113,11 @@ Les 5 tâches traitées lors du premier lancement ne sont pas utilisées.
 
 Le pilote relancé (13 tâches traitées avant épuisement du quota journalier de tokens de `qwen3.8-27b`) a révélé un **défaut du code**, pas un réglage : le script de vérification n'était pas reconnu quand le modèle écrivait « **VÉRIFICATION :** » en gras (cas habituel de `gpt-oss-120b`). Conséquences : la vérification système manquait pour une partie des réponses, et le bras `seul+verif` relançait le modèle à tort. Les résultats de ce lancement sont **écartés**. Le défaut est corrigé et couvert par un test ; le pilote est relancé à l'identique sur les mêmes 30 tâches. Les réponses indépendantes déjà obtenues sont réutilisées (cache), seules les étapes en aval sont recalculées.
 
-## 11. Limites connues
+## 11. Amendement 5 — 4 décembre 2026 : correction d'un défaut de notation
+
+En relisant les cas départageants du pilote, la notation des questions factuelles ne reconnaissait pas les tirets Unicode (« Nour‑Sultan » écrit avec U+2011). Corrigé et testé ; les 30 tâches ont été renotées à partir des mêmes réponses (cache), sans nouvel appel. Les variantes acceptées pré-enregistrées n'ont pas changé. Résultats : [resultats-pilote.md](resultats-pilote.md).
+
+## 12. Limites connues
 
 - Modèles gratuits uniquement : les résultats peuvent différer sur des modèles de pointe.
 - Questions factuelles sans recherche de sources en v0 : la vérification « par sources » n'est pas testée.

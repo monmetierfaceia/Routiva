@@ -44,7 +44,8 @@ export function toNumber(s) {
   return Number.isFinite(n) ? n : null;
 }
 
-const STRIP = /[\s'’"«».,;:!?()\-]/g;
+// Tirets Unicode inclus (‐ ‑ ‒ – — −) : constaté au pilote, « Nour‑Sultan » écrit avec U+2011.
+const STRIP = /[\s'’"«».,;:!?()\-\u2010-\u2015\u2212]/g;
 export function normText(s) {
   return String(s ?? '')
     .toLowerCase()

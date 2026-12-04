@@ -179,3 +179,9 @@ test('script de vérification reconnu malgré la mise en forme Markdown (bug con
   assert.equal(extractVerification('VÉRIFICATION :\n```python\nprint(1)\n```'), 'print(1)');
   assert.equal(extractVerification('### Vérification\n\n```py\nprint(2)\n```'), 'print(2)');
 });
+
+test('normalisation : tirets Unicode (bug de notation constaté au pilote)', async () => {
+  const { normText } = await import('../src/answer.js');
+  assert.equal(normText('Nour‑Sultan.'), normText('Nour-Sultan'));
+  assert.equal(normText('Oulan–Bator'), normText('Oulan-Bator'));
+});
