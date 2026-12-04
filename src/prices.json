@@ -1,0 +1,359 @@
+{
+  "_comment": "Tarifs en USD par million de tokens (tarif Standard, 1re partie). 'verified' = vérifié sur la page officielle à la date 'checked'. Surchargeable avec --prices <fichier.json>. Écriture en cache 1 h = 2 × le prix d'entrée (cacheWrite1h), 5 min = cacheWrite (1,25 ×).",
+  "checked": "2026-12-03",
+  "sources": {
+    "anthropic": "https://platform.claude.com/docs/en/about-claude/pricing",
+    "openai": "https://developers.openai.com/api/docs/pricing"
+  },
+  "models": [
+    {
+      "id": "claude-fable-5-2",
+      "match": "fable-5-2|mythos-5-2",
+      "provider": "anthropic",
+      "family": "fable",
+      "tier": 4,
+      "rank": 52,
+      "input": 8,
+      "cacheWrite": 10,
+      "cacheRead": 0.2,
+      "output": 40,
+      "verified": true
+    },
+    {
+      "id": "claude-fable-5-1",
+      "match": "fable-5-1|mythos-5-1",
+      "provider": "anthropic",
+      "family": "fable",
+      "tier": 4,
+      "rank": 51,
+      "input": 10,
+      "cacheWrite": 12.5,
+      "cacheRead": 0.25,
+      "output": 50,
+      "verified": true
+    },
+    {
+      "id": "claude-fable-5",
+      "match": "fable-5|mythos-5",
+      "provider": "anthropic",
+      "family": "fable",
+      "tier": 4,
+      "rank": 50,
+      "input": 10,
+      "cacheWrite": 12.5,
+      "cacheRead": 1,
+      "output": 50,
+      "verified": true
+    },
+    {
+      "id": "claude-opus-5-5",
+      "match": "opus-5-5",
+      "provider": "anthropic",
+      "family": "opus",
+      "tier": 3,
+      "rank": 55,
+      "input": 4,
+      "cacheWrite": 5,
+      "cacheRead": 0.2,
+      "output": 20,
+      "verified": true
+    },
+    {
+      "id": "claude-opus-5",
+      "match": "opus-5",
+      "provider": "anthropic",
+      "family": "opus",
+      "tier": 3,
+      "rank": 50,
+      "input": 5,
+      "cacheWrite": 6.25,
+      "cacheRead": 0.5,
+      "output": 25,
+      "verified": true
+    },
+    {
+      "id": "claude-opus-4-5+",
+      "match": "opus-4-[5-9]",
+      "provider": "anthropic",
+      "family": "opus",
+      "tier": 3,
+      "rank": 45,
+      "input": 5,
+      "cacheWrite": 6.25,
+      "cacheRead": 0.5,
+      "output": 25,
+      "verified": true
+    },
+    {
+      "id": "claude-opus-4",
+      "match": "opus-4",
+      "provider": "anthropic",
+      "family": "opus",
+      "tier": 3,
+      "rank": 40,
+      "input": 15,
+      "cacheWrite": 18.75,
+      "cacheRead": 1.5,
+      "output": 75,
+      "verified": true
+    },
+    {
+      "id": "claude-sonnet-5-5",
+      "match": "sonnet-5-5",
+      "provider": "anthropic",
+      "family": "sonnet",
+      "tier": 2,
+      "rank": 55,
+      "input": 2,
+      "cacheWrite": 2.5,
+      "cacheRead": 0.1,
+      "output": 10,
+      "verified": true
+    },
+    {
+      "id": "claude-sonnet-5",
+      "match": "sonnet-5",
+      "provider": "anthropic",
+      "family": "sonnet",
+      "tier": 2,
+      "rank": 50,
+      "input": 2,
+      "cacheWrite": 2.5,
+      "cacheRead": 0.2,
+      "output": 10,
+      "verified": true
+    },
+    {
+      "id": "claude-sonnet-4",
+      "match": "sonnet-4",
+      "provider": "anthropic",
+      "family": "sonnet",
+      "tier": 2,
+      "rank": 40,
+      "input": 3,
+      "cacheWrite": 3.75,
+      "cacheRead": 0.3,
+      "output": 15,
+      "verified": true
+    },
+    {
+      "id": "claude-haiku-5-5",
+      "match": "haiku-5-5",
+      "provider": "anthropic",
+      "family": "haiku",
+      "tier": 1,
+      "rank": 55,
+      "input": 0.1,
+      "cacheWrite": 0.125,
+      "cacheRead": 0.01,
+      "output": 0.5,
+      "verified": true,
+      "longContext": {
+        "threshold": 100000,
+        "input": 0.5,
+        "cacheWrite": 0.625,
+        "cacheRead": 0.05,
+        "output": 2.5
+      }
+    },
+    {
+      "id": "claude-haiku-4-5",
+      "match": "haiku-4",
+      "provider": "anthropic",
+      "family": "haiku",
+      "tier": 1,
+      "rank": 45,
+      "input": 1,
+      "cacheWrite": 1.25,
+      "cacheRead": 0.1,
+      "output": 5,
+      "verified": true
+    },
+    {
+      "id": "claude-3-5-haiku",
+      "match": "3-5-haiku",
+      "provider": "anthropic",
+      "family": "haiku",
+      "tier": 1,
+      "rank": 35,
+      "input": 0.8,
+      "cacheWrite": 1,
+      "cacheRead": 0.08,
+      "output": 4,
+      "verified": false
+    },
+    {
+      "id": "gpt-6.2-astra",
+      "match": "gpt-6\\.2-astra",
+      "provider": "openai",
+      "family": "astra",
+      "tier": 3,
+      "rank": 62,
+      "input": 8,
+      "cacheWrite": 8,
+      "cacheRead": 0.4,
+      "output": 40,
+      "verified": false
+    },
+    {
+      "id": "gpt-6-astra",
+      "match": "gpt-6(\\.\\d)?-astra",
+      "provider": "openai",
+      "family": "astra",
+      "tier": 3,
+      "rank": 60,
+      "input": 10,
+      "cacheWrite": 10,
+      "cacheRead": 0.5,
+      "output": 50,
+      "verified": false
+    },
+    {
+      "id": "gpt-6.2-sol",
+      "match": "gpt-6\\.2-sol",
+      "provider": "openai",
+      "family": "sol",
+      "tier": 2,
+      "rank": 62,
+      "input": 2,
+      "cacheWrite": 2,
+      "cacheRead": 0.1,
+      "output": 10,
+      "verified": false
+    },
+    {
+      "id": "gpt-6-sol",
+      "match": "gpt-6(\\.\\d)?-sol",
+      "provider": "openai",
+      "family": "sol",
+      "tier": 2,
+      "rank": 61,
+      "input": 2,
+      "cacheWrite": 2,
+      "cacheRead": 0.1,
+      "output": 10,
+      "verified": false
+    },
+    {
+      "id": "gpt-5-mini",
+      "match": "gpt-5(\\.\\d)?(-codex)?-mini|codex-mini",
+      "provider": "openai",
+      "family": "gpt-5-mini",
+      "tier": 1,
+      "rank": 50,
+      "input": 0.25,
+      "cacheWrite": 0.25,
+      "cacheRead": 0.025,
+      "output": 2,
+      "verified": false
+    },
+    {
+      "id": "gpt-5-nano",
+      "match": "gpt-5(\\.\\d)?-nano",
+      "provider": "openai",
+      "family": "gpt-5-nano",
+      "tier": 1,
+      "rank": 40,
+      "input": 0.05,
+      "cacheWrite": 0.05,
+      "cacheRead": 0.005,
+      "output": 0.4,
+      "verified": false
+    },
+    {
+      "id": "gpt-5",
+      "match": "gpt-5",
+      "provider": "openai",
+      "family": "gpt-5",
+      "tier": 2,
+      "rank": 50,
+      "input": 1.25,
+      "cacheWrite": 1.25,
+      "cacheRead": 0.125,
+      "output": 10,
+      "verified": false
+    }
+  ],
+  "routing": {
+    "_comment": "Modèle cible par fournisseur et par niveau (1 = petit, 2 = moyen, 3 = grand). Les économies ne sont proposées que vers un modèle dont le tarif est connu.",
+    "anthropic": {
+      "1": "claude-haiku-5-5",
+      "2": "claude-sonnet-5-5",
+      "3": "claude-opus-5-5"
+    },
+    "openai": {
+      "1": "gpt-5-mini"
+    }
+  },
+  "plans": {
+    "_comment": "Forfaits mensuels en USD (hors taxes). Les quotas ne sont pas publiés en tokens : on ne peut pas affirmer qu'un usage « tient » dans un forfait.",
+    "checked": "2026-12-03",
+    "sources": [
+      "https://claude.com/pricing",
+      "https://chatgpt.com/pricing",
+      "https://www.macrumors.com/2026/04/09/openai-pro-subscription-tiers/"
+    ],
+    "list": [
+      {
+        "id": "claude-pro",
+        "label": "Claude Pro",
+        "provider": "anthropic",
+        "usd": 20,
+        "usage": "limité (≈ 5 h glissantes, quota non publié en tokens)",
+        "verified": false,
+        "usageEn": "limited (≈ 5-hour rolling window, quota not published in tokens)"
+      },
+      {
+        "id": "claude-max-5x",
+        "label": "Claude Max 5x",
+        "provider": "anthropic",
+        "usd": 100,
+        "usage": "≈ 5 × Pro",
+        "verified": false,
+        "usageEn": "≈ 5 × Pro"
+      },
+      {
+        "id": "claude-max-20x",
+        "label": "Claude Max 20x",
+        "provider": "anthropic",
+        "usd": 200,
+        "usage": "≈ 20 × Pro",
+        "verified": false,
+        "usageEn": "≈ 20 × Pro"
+      },
+      {
+        "id": "chatgpt-plus",
+        "label": "ChatGPT Plus (Codex)",
+        "provider": "openai",
+        "usd": 20,
+        "usage": "limité (fenêtres de 5 h, non fixes)",
+        "verified": false,
+        "usageEn": "limited (5-hour windows, not fixed)"
+      },
+      {
+        "id": "chatgpt-pro-100",
+        "label": "ChatGPT Pro 100 $ (Codex)",
+        "provider": "openai",
+        "usd": 100,
+        "usage": "≈ 5 × Plus pour Codex",
+        "verified": true,
+        "usageEn": "≈ 5 × Plus for Codex"
+      },
+      {
+        "id": "chatgpt-pro-200",
+        "label": "ChatGPT Pro 200 $ (Codex)",
+        "provider": "openai",
+        "usd": 200,
+        "usage": "le plus élevé",
+        "verified": false,
+        "usageEn": "the highest"
+      }
+    ]
+  },
+  "fastMode": {
+    "_comment": "Mode rapide (usage.speed = \"fast\") : multiplicateur sur les tarifs standard, cache compris. Vérifié le 2026-12-03 (Opus 5.5 : 8/40 $ contre 4/20 $).",
+    "multiplier": 2,
+    "source": "https://platform.claude.com/docs/en/build-with-claude/fast-mode",
+    "verified": true
+  }
+}
