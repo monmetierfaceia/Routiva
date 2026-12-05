@@ -1,0 +1,7 @@
+{"id": "5973b6c0-94b8-487b-a530-2aeb6098ae0e", "timestamp": "2025-04-20T09:00:00.000Z", "instructions": null, "git": {"branch": "main"}}
+{"record_type": "state"}
+{"type": "message", "role": "user", "content": [{"type": "input_text", "text": "Explique ce module"}]}
+{"type": "reasoning", "id": "rs_1", "summary": []}
+{"type": "function_call", "name": "shell", "arguments": "{\"command\":[\"cat\",\"a.js\"]}", "call_id": "c1"}
+{"type": "function_call_output", "call_id": "c1", "output": "{\"output\":\"contenu privé\",\"metadata\":{\"exit_code\":0}}"}
+{"type": "message", "role": "assistant", "content": [{"type": "output_text", "text": "Ce module…"}]}

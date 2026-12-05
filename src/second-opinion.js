@@ -21,7 +21,7 @@ export function loadSecondOpinionParams(path) {
   const o = JSON.parse(readFileSync(path, 'utf8'));
   const profiles = { ...DEFAULT_PARAMS.profiles };
   for (const [k, v] of Object.entries(o.profiles || {})) profiles[k] = { ...profiles[k], ...v };
-  return { ...DEFAULT_PARAMS, ...o, detection: { ...DEFAULT_PARAMS.detection, ...(o.detection || {}) }, profiles };
+  return { ...DEFAULT_PARAMS, ...o, detection: { ...DEFAULT_PARAMS.detection, ...(o.detection || {}) }, verification: { ...DEFAULT_PARAMS.verification, ...(o.verification || {}) }, profiles };
 }
 
 const EXEC = new Set(['bash', 'shell', 'exec_command', 'local_shell_call', 'write_stdin']);
@@ -65,6 +65,8 @@ function describeTask(list, next) {
   let firstWrite = -1;
   let planOutput = 0;
   let sameFileCycles = 0; // re-modification d'un fichier déjà modifié, après une exécution
+  let checks = 0; // exécutions (tests, build...) après la première modification
+  let failedChecks = 0; // ... dont le résultat est un échec (code de sortie ou erreur d'outil)
   const edited = new Set();
   list.forEach((c, i) => {
     if (isWrite(c)) {
@@ -80,7 +82,11 @@ function describeTask(list, next) {
     } else if (!started && c.tools.length === 0) {
       planOutput = Math.max(planOutput, c.usage.output || 0);
     }
-    if (isExec(c) && started) execSinceWrite = true;
+    if (isExec(c) && started) {
+      execSinceWrite = true;
+      checks += 1;
+      if ((c.toolErrors || 0) > 0) failedChecks += 1;
+    }
   });
   const sum = (xs) => xs.reduce((n, c) => n + c.value, 0);
   return {
@@ -93,6 +99,8 @@ function describeTask(list, next) {
     cycles,
     sameFileCycles,
     toolErrors: list.reduce((n, c) => n + (c.toolErrors || 0), 0),
+    checks,
+    failedChecks,
     reworkValue: firstRework >= 0 ? sum(list.slice(firstRework)) : 0,
     planOutput,
     implementationValue: firstWrite >= 0 ? sum(list.slice(firstWrite)) : 0,
@@ -152,6 +160,7 @@ export function assessSecondOpinion(res, params = DEFAULT_PARAMS, { lang = 'en' 
   }).sort((a, b) => Number(b.worth) - Number(a.worth) || b.value - a.value);
 
   const worthProfiles = profiles.filter((p) => p.worth);
+  const verification = assessVerification(tasks, params);
   const wasteShare = profiles.filter((p) => !p.review).reduce((n, p) => n + p.share, 0);
   const loops = byProfile.get('boucle-correction');
   return {
@@ -166,9 +175,40 @@ export function assessSecondOpinion(res, params = DEFAULT_PARAMS, { lang = 'en' 
     margin: params.margin,
     paramsSource: params.source,
     paramsVersion: params.version,
+    verification,
     alreadyUsing: res.calls.some((c) => c.tools.some((t) => REVIEW_TOOL_PATTERN.test(String(t)))),
     // Indicateur suivi dans le temps (constaté avant/après) : boucles de correction par session.
     loopsPerSession: res.sessionCount ? (loops ? loops.tasks : 0) / res.sessionCount : 0,
+  };
+}
+
+// Règle issue du benchmark (hypothèse non prouvée sur vos sessions) : « une IA + une vérification
+// exécutée (tests, build) ; une seconde IA seulement quand cette vérification échoue ».
+// À partir des seules métadonnées : part des tâches de modification qui se terminent sans aucune
+// vérification exécutée, et coût d'une revue réservée aux tâches dont la vérification a échoué,
+// comparé à une revue systématique.
+export function assessVerification(tasks, params = DEFAULT_PARAMS) {
+  const v = { minEditTasks: 3, maxUnverifiedShare: 0.5, ...(params.verification || {}) };
+  const edit = tasks.filter((t) => t.writes > 0);
+  const verified = edit.filter((t) => t.checks > 0);
+  const failed = edit.filter((t) => t.failedChecks > 0);
+  const reviewCalls = (t) => (params.profiles[profileOf(t, params.detection)] || {}).reviewCalls || 1;
+  const alwaysCost = edit.reduce((n, t) => n + reviewCalls(t) * t.medianCall, 0);
+  const conditionalCost = failed.reduce((n, t) => n + reviewCalls(t) * t.medianCall, 0);
+  const unverifiedShare = edit.length ? 1 - verified.length / edit.length : 0;
+  let rule;
+  if (edit.length < v.minEditTasks) rule = 'too-few';
+  else if (unverifiedShare >= v.maxUnverifiedShare) rule = 'add-verification';
+  else rule = 'conditional-review';
+  return {
+    rule,
+    editTasks: edit.length,
+    verifiedTasks: verified.length,
+    failedTasks: failed.length,
+    unverifiedShare,
+    alwaysReviewCost: alwaysCost,
+    conditionalReviewCost: conditionalCost,
+    source: v.source || params.source,
   };
 }
 

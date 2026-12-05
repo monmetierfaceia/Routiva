@@ -37,7 +37,7 @@ Rien trouvé ? Routiva indique où il a cherché. Si vos journaux sont ailleurs 
 4. **Des fichiers de configuration prêts à coller** (`--config ./routiva-config`). Rien n'est appliqué à votre place.
 5. **La preuve que ça a marché** : relancez la même commande une semaine plus tard, Routiva compare automatiquement avant et après.
 
-Et une réponse honnête à « une seconde IA vaudrait-elle le coup ? », qui est souvent « non ».
+Et une réponse honnête à « une seconde IA vaudrait-elle le coup ? », qui est souvent « non ». La règle par défaut : une IA et une vérification exécutée (tests, build) ; une seconde IA seulement quand cette vérification échoue.
 
 ```bash
 # Dites-lui comment vous payez (sinon les montants sont des équivalents API) :

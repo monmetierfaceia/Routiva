@@ -37,7 +37,7 @@ Nothing found? Routiva tells you where it looked. If your logs live elsewhere (a
 4. **Ready-to-paste configuration files** (`--config ./routiva-config`). Nothing is applied for you.
 5. **Proof that it worked**: run the same command a week later and Routiva automatically compares before and after.
 
-And an honest answer to "would a second AI be worth it?", which is often "no".
+And an honest answer to "would a second AI be worth it?", which is often "no". The default rule: one AI plus an executed check (tests, build); a second AI only when that check fails.
 
 ```bash
 # Tell it how you pay (otherwise amounts are API equivalents):

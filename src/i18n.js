@@ -165,7 +165,7 @@ const PROFILE_EN = {
     why: 'Indirect signal: a short follow-up suggests an unsatisfying result, without proving it.',
   },
   'passe-unique': {
-    label: 'Edit that worked the first time',
+    label: 'Edit with no rework',
     review: null,
     why: 'Nothing to fix: a review would only add cost.',
   },

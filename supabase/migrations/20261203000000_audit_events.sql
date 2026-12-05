@@ -30,6 +30,7 @@ create table if not exists public.audit_events (
   second_opinion_profiles text[] not null default '{}',
   second_opinion_params_source text,
   review_tool_detected boolean not null default false,
+  verification_rule text check (verification_rule in ('too-few', 'add-verification', 'conditional-review')),  -- conseil « une IA + vérification »
   so_applied boolean not null default false,
   loops_trend text check (loops_trend in ('baisse', 'stable', 'hausse')),
   errors_trend text check (errors_trend in ('baisse', 'stable', 'hausse')),
