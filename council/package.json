@@ -1,0 +1,15 @@
+{
+  "name": "routiva-council",
+  "version": "0.0.1",
+  "private": true,
+  "description": "Prototype expérimental : faire collaborer, débattre et arbitrer plusieurs modèles d'IA, et mesurer si cela bat un modèle seul ou un simple vote.",
+  "type": "module",
+  "bin": { "routiva-council": "bin/routiva-council.js" },
+  "scripts": {
+    "test": "node --test test/*.test.js",
+    "gen": "node bench/gen-math.js && python3 -I bench/check-math.py && node bench/gen-data.js && python3 -I bench/check-data.py && python3 -I bench/build-code-tasks.py",
+    "bench:dry": "node bin/routiva-council.js bench --config bench/config.json --dry-run"
+  },
+  "engines": { "node": ">=18.17" },
+  "license": "MIT"
+}

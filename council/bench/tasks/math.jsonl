@@ -1,0 +1,39 @@
+{"id":"math-1-1","type":"math","template":1,"prompt":"Combien d'entiers entre 1 et 26733 (inclus) sont divisibles par 10 ou par 19, mais pas par 33 ?","answer":"3821"}
+{"id":"math-1-2","type":"math","template":1,"prompt":"Combien d'entiers entre 1 et 24955 (inclus) sont divisibles par 8 ou par 29, mais pas par 34 ?","answer":"3670"}
+{"id":"math-1-3","type":"math","template":1,"prompt":"Combien d'entiers entre 1 et 28202 (inclus) sont divisibles par 6 ou par 20, mais pas par 35 ?","answer":"5372"}
+{"id":"math-2-1","type":"math","template":2,"prompt":"Quelle est la somme des chiffres (en base 10) de 7^60 ?","answer":"199"}
+{"id":"math-2-2","type":"math","template":2,"prompt":"Quelle est la somme des chiffres (en base 10) de 17^55 ?","answer":"314"}
+{"id":"math-2-3","type":"math","template":2,"prompt":"Quelle est la somme des chiffres (en base 10) de 11^40 ?","answer":"205"}
+{"id":"math-3-1","type":"math","template":3,"prompt":"Quel est le reste de la division de 83^68128 par 1000 ?","answer":"641"}
+{"id":"math-3-2","type":"math","template":3,"prompt":"Quel est le reste de la division de 94^96065 par 1000 ?","answer":"424"}
+{"id":"math-3-3","type":"math","template":3,"prompt":"Quel est le reste de la division de 58^62267 par 1000 ?","answer":"152"}
+{"id":"math-4-1","type":"math","template":4,"prompt":"De combien de façons peut-on former exactement 103 centimes avec des pièces de 1, 3, 7, 25 centimes (en quantité illimitée, l'ordre ne compte pas) ?","answer":"556"}
+{"id":"math-4-2","type":"math","template":4,"prompt":"De combien de façons peut-on former exactement 165 centimes avec des pièces de 1, 2, 5, 18 centimes (en quantité illimitée, l'ordre ne compte pas) ?","answer":"5206"}
+{"id":"math-4-3","type":"math","template":4,"prompt":"De combien de façons peut-on former exactement 178 centimes avec des pièces de 1, 3, 7, 22 centimes (en quantité illimitée, l'ordre ne compte pas) ?","answer":"2645"}
+{"id":"math-5-1","type":"math","template":5,"prompt":"Combien y a-t-il de vendredis 13 entre le 1er janvier 2035 et le 31 décembre 2056 inclus (calendrier grégorien) ?","answer":"38"}
+{"id":"math-5-2","type":"math","template":5,"prompt":"Combien y a-t-il de vendredis 13 entre le 1er janvier 2057 et le 31 décembre 2063 inclus (calendrier grégorien) ?","answer":"12"}
+{"id":"math-5-3","type":"math","template":5,"prompt":"Combien y a-t-il de vendredis 13 entre le 1er janvier 2054 et le 31 décembre 2064 inclus (calendrier grégorien) ?","answer":"18"}
+{"id":"math-6-1","type":"math","template":6,"prompt":"On lance 3 dés équilibrés à 6 faces. Quelle est la probabilité que la somme soit supérieure ou égale à 14 ? Donne une fraction irréductible.","answer":"35/216"}
+{"id":"math-6-2","type":"math","template":6,"prompt":"On lance 4 dés équilibrés à 6 faces. Quelle est la probabilité que la somme soit supérieure ou égale à 13 ? Donne une fraction irréductible.","answer":"287/432"}
+{"id":"math-6-3","type":"math","template":6,"prompt":"On lance 4 dés équilibrés à 6 faces. Quelle est la probabilité que la somme soit supérieure ou égale à 14 ? Donne une fraction irréductible.","answer":"721/1296"}
+{"id":"math-7-1","type":"math","template":7,"prompt":"Combien d'entiers entre 1 et 78490 (inclus) ont une somme de chiffres égale à 23 ?","answer":"4822"}
+{"id":"math-7-2","type":"math","template":7,"prompt":"Combien d'entiers entre 1 et 39055 (inclus) ont une somme de chiffres égale à 19 ?","answer":"2593"}
+{"id":"math-7-3","type":"math","template":7,"prompt":"Combien d'entiers entre 1 et 73263 (inclus) ont une somme de chiffres égale à 13 ?","answer":"2103"}
+{"id":"math-8-1","type":"math","template":8,"prompt":"Une cuve vide de 360 litres est remplie par un robinet A (35 L/min). Une fuite fait perdre 15 L/min dès le début. Après 12 minutes, on ouvre aussi un robinet B (10 L/min). Au bout de combien de minutes (depuis le début) la cuve est-elle pleine ?","answer":"16"}
+{"id":"math-8-2","type":"math","template":8,"prompt":"Une cuve vide de 1020 litres est remplie par un robinet A (25 L/min). Une fuite fait perdre 10 L/min dès le début. Après 8 minutes, on ouvre aussi un robinet B (25 L/min). Au bout de combien de minutes (depuis le début) la cuve est-elle pleine ?","answer":"61/2"}
+{"id":"math-8-3","type":"math","template":8,"prompt":"Une cuve vide de 1020 litres est remplie par un robinet A (30 L/min). Une fuite fait perdre 20 L/min dès le début. Après 6 minutes, on ouvre aussi un robinet B (10 L/min). Au bout de combien de minutes (depuis le début) la cuve est-elle pleine ?","answer":"54"}
+{"id":"math-9-1","type":"math","template":9,"prompt":"Combien l'entier 99262930794525350 possède-t-il de diviseurs positifs ?","answer":"216"}
+{"id":"math-9-2","type":"math","template":9,"prompt":"Combien l'entier 1229417516576942188465115067617 possède-t-il de diviseurs positifs ?","answer":"1176"}
+{"id":"math-9-3","type":"math","template":9,"prompt":"Combien l'entier 8065705530232590016 possède-t-il de diviseurs positifs ?","answer":"1176"}
+{"id":"math-10-1","type":"math","template":10,"prompt":"Soit F(0) = 0, F(1) = 1 et F(n) = F(n−1) + F(n−2). Quel est le reste de F(35420) dans la division par 4997 ?","answer":"1935"}
+{"id":"math-10-2","type":"math","template":10,"prompt":"Soit F(0) = 0, F(1) = 1 et F(n) = F(n−1) + F(n−2). Quel est le reste de F(183295) dans la division par 58293 ?","answer":"41530"}
+{"id":"math-10-3","type":"math","template":10,"prompt":"Soit F(0) = 0, F(1) = 1 et F(n) = F(n−1) + F(n−2). Quel est le reste de F(62031) dans la division par 94159 ?","answer":"28039"}
+{"id":"math-11-1","type":"math","template":11,"prompt":"Combien y a-t-il de nombres premiers entre 93376 et 111062 (inclus) ?","answer":"1523"}
+{"id":"math-11-2","type":"math","template":11,"prompt":"Combien y a-t-il de nombres premiers entre 790241 et 800736 (inclus) ?","answer":"794"}
+{"id":"math-11-3","type":"math","template":11,"prompt":"Combien y a-t-il de nombres premiers entre 668744 et 671357 (inclus) ?","answer":"197"}
+{"id":"math-12-1","type":"math","template":12,"prompt":"Combien de jours séparent le 15/01/1945 du 04/09/2073 (calendrier grégorien ; on compte le nombre de jours à ajouter à la première date pour obtenir la seconde) ?","answer":"46984"}
+{"id":"math-12-2","type":"math","template":12,"prompt":"Combien de jours séparent le 23/02/1992 du 05/07/2024 (calendrier grégorien ; on compte le nombre de jours à ajouter à la première date pour obtenir la seconde) ?","answer":"11821"}
+{"id":"math-12-3","type":"math","template":12,"prompt":"Combien de jours séparent le 13/08/2000 du 15/05/2080 (calendrier grégorien ; on compte le nombre de jours à ajouter à la première date pour obtenir la seconde) ?","answer":"29130"}
+{"id":"math-13-1","type":"math","template":13,"prompt":"On écrit l'entier 5000000000663551323 en base 7. Quelle est la somme de ses chiffres (en base 7) ?","answer":"81"}
+{"id":"math-13-2","type":"math","template":13,"prompt":"On écrit l'entier 5000000000559902932 en base 7. Quelle est la somme de ses chiffres (en base 7) ?","answer":"76"}
+{"id":"math-13-3","type":"math","template":13,"prompt":"On écrit l'entier 8000671901930 en base 7. Quelle est la somme de ses chiffres (en base 7) ?","answer":"38"}

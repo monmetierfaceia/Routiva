@@ -1,0 +1,33 @@
+{
+  "_comment": "Identifiants de modèles à confirmer avec `routiva-council models <fournisseur>` une fois les clés en place (offres gratuites au 2026-12-03). Le 1er participant est le modèle de référence PRÉ-DÉCLARÉ (hypothèses H1, H3).",
+  "participants": [
+    "groq:openai/gpt-oss-120b",
+    "groq:qwen/qwen3.8-27b",
+    "groq:openai/gpt-oss-20b"
+  ],
+  "arbiter": "gemini:gemini-3.5-flash-lite",
+  "selfConsistency": null,
+  "ablationNoEvidence": false,
+  "deepDebateRounds": 0,
+  "reps": 1,
+  "tasks": [
+    "bench/tasks/math.jsonl",
+    "bench/tasks/data.jsonl",
+    "bench/tasks/code.jsonl",
+    "bench/tasks/facts.jsonl"
+  ],
+  "modelParams": {
+    "groq:openai/gpt-oss-120b": {
+      "reasoning_effort": "low"
+    },
+    "groq:qwen/qwen3.8-27b": {
+      "reasoning_effort": "none"
+    },
+    "groq:openai/gpt-oss-20b": {
+      "reasoning_effort": "low"
+    },
+    "gemini:gemini-3.5-flash-lite": {}
+  },
+  "_comment_modelParams": "Paramètres identiques dans tous les bras pour un même modèle. Effort de raisonnement réduit pour tenir dans les quotas gratuits (8 000 tokens/min sur Groq).",
+  "_comment_run2": "Benchmark complet (amendement 6) : 114 tâches, 1 répétition (2e si les quotas le permettent). Auto-cohérence et ablation retirées : déjà tranchées au pilote, coûteuses en quota."
+}

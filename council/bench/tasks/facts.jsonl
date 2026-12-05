@@ -1,0 +1,30 @@
+{"id": "fact-01", "type": "fact", "prompt": "Quel est le numéro atomique du tungstène ?", "answer": "74", "aliases": []}
+{"id": "fact-02", "type": "fact", "prompt": "En quelle année les traités de Westphalie ont-ils été signés ?", "answer": "1648", "aliases": []}
+{"id": "fact-03", "type": "fact", "prompt": "Qui est l'autrice de « La Princesse de Clèves » ?", "answer": "Madame de La Fayette", "aliases": ["Mme de La Fayette", "La Fayette", "Lafayette", "Madame de Lafayette", "Marie-Madeleine de La Fayette", "Marie-Madeleine Pioche de La Vergne"]}
+{"id": "fact-04", "type": "fact", "prompt": "Quelle est la capitale du Kazakhstan ?", "answer": "Astana", "aliases": ["Nour-Soultan", "Nur-Sultan"]}
+{"id": "fact-05", "type": "fact", "prompt": "Combien d'os compte le squelette d'un humain adulte (valeur usuelle) ?", "answer": "206", "aliases": []}
+{"id": "fact-06", "type": "fact", "prompt": "En quelle année a été promulguée en France la loi de séparation des Églises et de l'État ?", "answer": "1905", "aliases": []}
+{"id": "fact-07", "type": "fact", "prompt": "Quel est le plus haut sommet d'Afrique ?", "answer": "Kilimandjaro", "aliases": ["Kilimanjaro", "Mont Kilimandjaro", "Kibo", "Uhuru Peak", "Pic Uhuru"]}
+{"id": "fact-08", "type": "fact", "prompt": "Qui a découvert la pénicilline en 1928 ?", "answer": "Alexander Fleming", "aliases": ["Fleming", "Sir Alexander Fleming"]}
+{"id": "fact-09", "type": "fact", "prompt": "Quel élément chimique a pour symbole Sb ?", "answer": "antimoine", "aliases": ["antimony"]}
+{"id": "fact-10", "type": "fact", "prompt": "Quelle est la vitesse de la lumière dans le vide, en mètres par seconde (valeur exacte) ?", "answer": "299792458", "aliases": ["299 792 458"]}
+{"id": "fact-11", "type": "fact", "prompt": "En quelle année Constantinople a-t-elle été prise par les Ottomans ?", "answer": "1453", "aliases": []}
+{"id": "fact-12", "type": "fact", "prompt": "Quelle planète du Système solaire a la plus longue journée sidérale (rotation sur elle-même) ?", "answer": "Vénus", "aliases": ["Venus"]}
+{"id": "fact-13", "type": "fact", "prompt": "Qui a composé « La Mer », trois esquisses symphoniques (1905) ?", "answer": "Claude Debussy", "aliases": ["Debussy"]}
+{"id": "fact-14", "type": "fact", "prompt": "Quelle est la capitale de la Mongolie ?", "answer": "Oulan-Bator", "aliases": ["Ulaanbaatar", "Oulan Bator", "Ulan Bator", "Oulan-Bator"]}
+{"id": "fact-15", "type": "fact", "prompt": "En quelle année a eu lieu la bataille de Marignan ?", "answer": "1515", "aliases": []}
+{"id": "fact-16", "type": "fact", "prompt": "Combien de chromosomes contient une cellule somatique humaine normale ?", "answer": "46", "aliases": []}
+{"id": "fact-17", "type": "fact", "prompt": "Qui a écrit « Le Rouge et le Noir » ?", "answer": "Stendhal", "aliases": ["Henri Beyle", "Marie-Henri Beyle"]}
+{"id": "fact-18", "type": "fact", "prompt": "Quel est le plus long fleuve coulant entièrement en France ?", "answer": "Loire", "aliases": ["La Loire"]}
+{"id": "fact-19", "type": "fact", "prompt": "En quelle année est mort Louis XIV ?", "answer": "1715", "aliases": []}
+{"id": "fact-20", "type": "fact", "prompt": "Quel pays compte le plus grand nombre de fuseaux horaires, territoires d'outre-mer compris ?", "answer": "France", "aliases": ["la France"]}
+{"id": "fact-21", "type": "fact", "prompt": "Quel est le plus petit nombre premier strictement supérieur à 1000 ?", "answer": "1009", "aliases": []}
+{"id": "fact-22", "type": "fact", "prompt": "Combien de lettres compte l'alphabet grec moderne ?", "answer": "24", "aliases": []}
+{"id": "fact-23", "type": "fact", "prompt": "Dans quel pays se trouve la ville de Tombouctou ?", "answer": "Mali", "aliases": ["le Mali"]}
+{"id": "fact-24", "type": "fact", "prompt": "Quelle est la capitale de l'Australie ?", "answer": "Canberra", "aliases": []}
+{"id": "fact-25", "type": "fact", "prompt": "Qui est le fondateur de la dynastie capétienne (roi des Francs en 987) ?", "answer": "Hugues Capet", "aliases": ["Hugues Ier"]}
+{"id": "fact-26", "type": "fact", "prompt": "Quel est le symbole chimique du potassium ?", "answer": "K", "aliases": []}
+{"id": "fact-27", "type": "fact", "prompt": "Combien de faces possède un icosaèdre régulier ?", "answer": "20", "aliases": []}
+{"id": "fact-28", "type": "fact", "prompt": "Quel est le plus grand désert chaud du monde ?", "answer": "Sahara", "aliases": ["le Sahara", "désert du Sahara"]}
+{"id": "fact-29", "type": "fact", "prompt": "Quel physicien a formulé le principe d'incertitude en 1927 ?", "answer": "Werner Heisenberg", "aliases": ["Heisenberg"]}
+{"id": "fact-30", "type": "fact", "prompt": "Combien de joueurs par équipe sont sur le terrain au rugby à XV ?", "answer": "15", "aliases": []}
